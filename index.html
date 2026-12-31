@@ -1,0 +1,4128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Trạm Địa Cơ — Chế Tạo Cơ Giới & Nhàn Rỗi</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #121922;
+    --panel-2: #18222e;
+    --panel-3: #202d3c;
+    --border: #243242;
+    --border-bright: #3c5068;
+    --text: #edf2f7;
+    --muted: #8ea0b5;
+    --dim: #5b6d82;
+    --amber: #f59e0b;
+    --amber-dim: #b45309;
+    --copper: #d97706;
+    --cyan: #38bdf8;
+    --emerald: #10b981;
+    --rose: #f43f5e;
+    --violet: #a78bfa;
+    --zone-accent: #f59e0b;
+    --zone-glow: rgba(245, 158, 11, 0.14);
+    --radius: 12px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #090c10;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 460px;
+    height: 100dvh;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(circle at 50% -8%, rgba(245,158,11,0.12), transparent 46%),
+      linear-gradient(180deg, #0d131a 0%, #090d12 100%);
+    border-left: 1px solid rgba(60,80,104,0.35);
+    border-right: 1px solid rgba(60,80,104,0.35);
+    box-shadow: 0 0 60px rgba(0,0,0,0.75);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Header */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 11px 7px;
+    background: linear-gradient(180deg, rgba(22,30,40,0.96), rgba(14,20,27,0.94));
+    border-bottom: 1px solid rgba(245,158,11,0.22);
+    flex-shrink: 0;
+    gap: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+    z-index: 5;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .brand-sub {
+    font-size: 10px;
+    color: var(--amber);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .pill-stat {
+    font-size: 10px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--cyan);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .icon-btn:active { background: var(--panel-3); border-color: var(--amber); }
+
+  /* Resource Panel (No Clipping, Full Visibility) */
+  .res-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 8px;
+    background: #0f151c;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .res-grid-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .res-grid-bar.expanded {
+    max-height: 168px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .res-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 4px 5px;
+    background: linear-gradient(180deg, #17212c 0%, #121a22 100%);
+    border: 1px solid rgba(60,80,104,0.45);
+    border-radius: 7px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .res-chip-top {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  .res-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 6px currentColor;
+  }
+  .res-chip-name {
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .res-chip-bottom {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px;
+    min-width: 0;
+  }
+  .res-chip-val {
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .res-chip-rate {
+    font-size: 8.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .res-bar-foot {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+  }
+  .res-toggle-btn {
+    border: 1px solid rgba(245,158,11,0.35);
+    background: rgba(245,158,11,0.08);
+    color: var(--amber);
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+  }
+  .res-toggle-btn:active { background: rgba(245,158,11,0.18); }
+  .rate-pos { color: var(--emerald); }
+  .rate-neg { color: var(--rose); }
+  .rate-zero { color: var(--dim); }
+
+  /* Main Scroll Area */
+  .main-view {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .main-view::-webkit-scrollbar { width: 4px; }
+  .main-view::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* Sub Tabs */
+  .sub-tabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    background: var(--panel);
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .sub-tab {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 7px 4px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+  .sub-tab.active {
+    background: var(--panel-3);
+    color: var(--amber);
+    box-shadow: inset 0 0 0 1px rgba(245,158,11,0.35);
+  }
+
+  /* Placement banner */
+  .place-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    background: rgba(245,158,11,0.12);
+    border: 1px solid rgba(245,158,11,0.45);
+    border-radius: 10px;
+    font-size: 11px;
+    color: var(--amber);
+    gap: 8px;
+  }
+  .btn-cancel {
+    background: var(--panel-2);
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+    font-size: 10px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  /* Grid Workshop */
+  .grid-wrap {
+    position: relative;
+    background:
+      radial-gradient(circle at 50% 45%, var(--zone-glow), transparent 72%),
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(180deg, #111820, #0c1117);
+    background-size: 100% 100%, 20px 20px, 20px 20px, 100% 100%;
+    border: 1px solid var(--border-bright);
+    border-radius: 14px;
+    padding: 7px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 8px 24px rgba(0,0,0,0.32);
+  }
+  .zone-0 { --zone-accent: #f59e0b; --zone-glow: rgba(245,158,11,0.12); }
+  .zone-1 { --zone-accent: #38bdf8; --zone-glow: rgba(56,189,248,0.13); }
+  .zone-2 { --zone-accent: #f43f5e; --zone-glow: rgba(244,63,94,0.13); }
+  .zone-3 { --zone-accent: #c084fc; --zone-glow: rgba(192,132,252,0.16); }
+  .grid-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .grid-board {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .pipe-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .cell {
+    position: relative;
+    z-index: 2;
+    aspect-ratio: 1 / 0.67;
+    border-radius: 10px;
+    background: rgba(11,16,22,0.72);
+    border: 1px dashed rgba(65,84,106,0.55);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3px;
+    cursor: pointer;
+    transition: border-color 0.16s, transform 0.08s, box-shadow 0.16s, background 0.16s;
+    overflow: hidden;
+  }
+  .cell:active { transform: scale(0.96); }
+  .cell.occupied {
+    border-style: solid;
+    border-color: rgba(88,112,138,0.75);
+    background:
+      radial-gradient(circle at 50% 25%, rgba(255,255,255,0.06), transparent 60%),
+      linear-gradient(165deg, #1f2b38 0%, #121a22 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.09), 0 3px 8px rgba(0,0,0,0.38);
+  }
+  .cell.selected {
+    border-color: var(--zone-accent);
+    box-shadow: 0 0 0 1px var(--zone-accent), 0 0 14px var(--zone-glow), inset 0 0 14px var(--zone-glow);
+  }
+  .cell.place-target {
+    border-color: rgba(56,189,248,0.65);
+    background: rgba(56,189,248,0.06);
+  }
+  .cell.stalled {
+    border-color: rgba(239,68,68,0.65);
+  }
+  .cell-empty-plus {
+    width: 14px;
+    height: 14px;
+    opacity: 0.3;
+  }
+  .cell-svg {
+    width: 66%;
+    height: 66%;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45));
+    display: block;
+  }
+  .cell-name {
+    font-size: 9px;
+    color: var(--text);
+    text-align: center;
+    line-height: 1.05;
+    margin-top: 2px;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+  }
+  .cell-status-bar {
+    position: absolute;
+    left: 5px;
+    right: 5px;
+    bottom: 3px;
+    height: 2px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .cell-status-fill {
+    height: 100%;
+    background: var(--emerald);
+    transition: width 0.2s linear;
+  }
+  .cell-tier-tag {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    font-size: 8px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  .cell-mod-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 6px var(--cyan);
+  }
+  .pulse-ring {
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    border: 2px solid var(--amber);
+    pointer-events: none;
+    animation: pulseOut 0.45s ease-out forwards;
+  }
+  @keyframes pulseOut {
+    from { transform: scale(0.35); opacity: 1; }
+    to { transform: scale(1.25); opacity: 0; }
+  }
+  @keyframes spinSlow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .spin-active {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: spinSlow 4.5s linear infinite;
+  }
+  .spin-fast {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: spinSlow 1.4s linear infinite;
+  }
+
+  /* Inspector Card */
+  .card {
+    background: linear-gradient(180deg, #161f29 0%, #111820 100%);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 8px 10px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 4px 14px rgba(0,0,0,0.28);
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .badge {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .badge-t0 { background: #1e293b; color: #94a3b8; border-color: #334155; }
+  .badge-t1 { background: rgba(217,119,6,0.16); color: #fbbf24; border-color: rgba(217,119,6,0.35); }
+  .badge-t2 { background: rgba(56,189,248,0.14); color: #7dd3fc; border-color: rgba(56,189,248,0.35); }
+  .badge-t3 { background: rgba(167,139,250,0.14); color: #c4b5fd; border-color: rgba(167,139,250,0.35); }
+  .badge-t4 { background: rgba(16,185,129,0.14); color: #6ee7b7; border-color: rgba(16,185,129,0.35); }
+
+  .io-line {
+    font-size: 11px;
+    color: var(--muted);
+    margin: 4px 0;
+    line-height: 1.4;
+  }
+  .io-line strong { color: var(--text); font-weight: 600; }
+
+  .stat-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .stat-mini {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .stat-mini span { color: var(--text); font-weight: 700; }
+
+  .btn-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    flex: 1;
+    min-width: 82px;
+    border: 1px solid var(--border-bright);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+    text-align: center;
+  }
+  .btn:active { background: var(--panel-3); }
+  .btn-primary {
+    background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+    border-color: #fbbf24;
+    color: #0b0f13;
+    box-shadow: 0 2px 10px rgba(245,158,11,0.28), inset 0 1px 0 rgba(255,255,255,0.35);
+  }
+  .btn-primary:active { background: var(--amber); }
+  .btn-cyan {
+    background: rgba(56,189,248,0.16);
+    border-color: rgba(56,189,248,0.5);
+    color: #7dd3fc;
+  }
+  .btn-danger {
+    background: rgba(239,68,68,0.12);
+    border-color: rgba(239,68,68,0.4);
+    color: #fca5a5;
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* Machine Catalog */
+  .tier-heading {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--amber);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 6px 2px 2px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .machine-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .machine-item {
+    display: flex;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 9px;
+    align-items: flex-start;
+  }
+  .machine-item.locked {
+    opacity: 0.62;
+  }
+  .m-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 9px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .m-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .m-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .m-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .m-desc {
+    font-size: 10px;
+    color: var(--muted);
+    margin: 3px 0 5px;
+    line-height: 1.35;
+  }
+  .cost-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .cost-chip {
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+  }
+  .cost-ok { color: var(--emerald); border-color: rgba(16,185,129,0.35); }
+  .cost-no { color: var(--rose); border-color: rgba(239,68,68,0.35); }
+
+  /* Alloy Crafting Sliders */
+  .slider-group {
+    margin: 8px 0;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--amber);
+    cursor: pointer;
+    height: 6px;
+  }
+  .trait-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .trait-pill {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px;
+    font-size: 10px;
+  }
+  .trait-pill strong {
+    display: block;
+    color: var(--cyan);
+    font-size: 11px;
+    margin-bottom: 2px;
+  }
+
+  /* Resource Grid */
+  .res-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .res-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px;
+  }
+  .res-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+  .res-card-name {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    line-height: 1.2;
+    word-break: break-word;
+  }
+  .res-card-val {
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .res-card-sub {
+    font-size: 9px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Dependency Chain View */
+  .chain-tier {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px;
+  }
+  .chain-nodes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .chain-node {
+    font-size: 10px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .chain-node.active {
+    border-color: rgba(16,185,129,0.5);
+    color: var(--emerald);
+    background: rgba(16,185,129,0.08);
+  }
+  .chain-node.unlocked {
+    border-color: rgba(245,158,11,0.45);
+    color: var(--amber);
+  }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: linear-gradient(180deg, rgba(18,25,34,0.96), rgba(11,15,20,0.99));
+    border-top: 1px solid rgba(60,80,104,0.55);
+    box-shadow: 0 -6px 20px rgba(0,0,0,0.45);
+    flex-shrink: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    z-index: 5;
+  }
+  .nav-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 8px 4px 9px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    position: relative;
+    transition: color 0.15s;
+  }
+  .nav-btn.active {
+    color: var(--amber);
+  }
+  .nav-btn.active::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 20%;
+    right: 20%;
+    height: 2px;
+    background: var(--amber);
+    border-radius: 0 0 2px 2px;
+  }
+
+  /* Toast & Modal */
+  .toast {
+    position: absolute;
+    left: 50%;
+    bottom: 68px;
+    transform: translateX(-50%) translateY(10px);
+    background: #1f2a37;
+    border: 1px solid var(--amber);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 50;
+    white-space: nowrap;
+    max-width: 90%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(5,8,12,0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 60;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: 100%;
+    max-width: 380px;
+    max-height: 82dvh;
+    overflow-y: auto;
+    background: var(--panel);
+    border: 1px solid var(--border-bright);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .modal-box textarea {
+    width: 100%;
+    height: 92px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: monospace;
+    font-size: 11px;
+    padding: 8px;
+    resize: none;
+    margin: 8px 0;
+  }
+
+  .progress-bar {
+    height: 6px;
+    background: var(--bg);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    margin: 6px 0;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--copper), var(--amber));
+    transition: width 0.25s;
+  }
+
+  .pipe-flow {
+    stroke-dasharray: 5 4;
+    animation: pipeMove 1.1s linear infinite;
+  }
+  @keyframes pipeMove {
+    from { stroke-dashoffset: 18; }
+    to { stroke-dashoffset: 0; }
+  }
+  .badge-t5 { background: rgba(244,114,182,0.16); color: #f472b6; border-color: rgba(244,114,182,0.4); }
+  .cell-lv-tag {
+    position: absolute;
+    bottom: 6px;
+    right: 3px;
+    font-size: 7.5px;
+    font-weight: 700;
+    color: var(--amber);
+    background: rgba(14,19,24,0.82);
+    padding: 0 3px;
+    border-radius: 3px;
+    line-height: 1.3;
+  }
+  .quest-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    background: linear-gradient(90deg, rgba(217,119,6,0.14), rgba(56,189,248,0.08));
+    border: 1px solid rgba(245,158,11,0.35);
+    border-radius: 10px;
+    font-size: 10.5px;
+  }
+  .quest-info { min-width: 0; flex: 1; }
+  .quest-title { font-weight: 700; color: var(--amber); }
+  .quest-desc { color: var(--muted); font-size: 9.5px; margin-top: 1px; }
+  .quest-btn {
+    background: var(--emerald);
+    color: #06130d;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .quest-btn:disabled {
+    background: var(--panel-2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    cursor: default;
+  }
+  .filter-row {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .filter-pill {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .filter-pill.active {
+    background: var(--panel-3);
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+
+
+  .fusion-bench {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .fusion-slot {
+    flex: 1;
+    background: var(--bg);
+    border: 1px dashed var(--border-bright);
+    border-radius: 10px;
+    padding: 9px 6px;
+    text-align: center;
+    cursor: pointer;
+    min-height: 62px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .fusion-slot.filled {
+    border-style: solid;
+    border-color: var(--amber);
+    background: rgba(245,158,11,0.08);
+  }
+  .fusion-slot-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .fusion-slot-val { font-size: 11px; font-weight: 700; color: var(--text); margin-top: 3px; }
+  .fusion-op { font-size: 16px; font-weight: 700; color: var(--amber); flex-shrink: 0; }
+  .fusion-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    max-height: 185px;
+    overflow-y: auto;
+    margin: 8px 0;
+    padding-right: 2px;
+  }
+  .fusion-pick {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 4px;
+    font-size: 10px;
+    color: var(--text);
+    text-align: center;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fusion-pick.active { border-color: var(--amber); color: var(--amber); background: rgba(245,158,11,0.1); }
+  .recipe-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 9px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 10.5px;
+    gap: 8px;
+  }
+  .recipe-item.found { border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.07); }
+  .pipe-dual {
+    stroke-dasharray: 6 3;
+    animation: pipeMove 0.75s linear infinite;
+  }
+
+
+  .cell.move-src {
+    border-color: #22d3ee !important;
+    box-shadow: 0 0 0 2px #22d3ee, inset 0 0 12px rgba(34,211,238,0.28) !important;
+  }
+  .cell.event-rich {
+    border-color: #10b981 !important;
+    box-shadow: 0 0 14px rgba(16,185,129,0.55), inset 0 0 12px rgba(16,185,129,0.22) !important;
+  }
+  .event-chip {
+    position: absolute;
+    top: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 7.5px;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 99px;
+    background: #10b981;
+    color: #051610;
+    z-index: 4;
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+    box-shadow: 0 0 8px rgba(16,185,129,0.75);
+  }
+  .event-chip.surge { background: #f59e0b; color: #120b02; box-shadow: 0 0 8px rgba(245,158,11,0.85); }
+  .bn-btn {
+    border: 1px solid rgba(244,63,94,0.45);
+    background: rgba(244,63,94,0.12);
+    color: #fda4af;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .bn-btn.ok {
+    border-color: rgba(16,185,129,0.4);
+    background: rgba(16,185,129,0.1);
+    color: #6ee7b7;
+  }
+  .buymode-row {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .bm-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .bm-btn.active { background: var(--amber); color: #0b0f13; }
+  .tree-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .tree-node {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 6px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .tree-node.active { border-color: var(--emerald); background: rgba(16,185,129,0.08); }
+  .tree-node-title { font-size: 10px; font-weight: 700; color: var(--amber); }
+  .tree-node-desc { font-size: 9px; color: var(--muted); margin: 3px 0; line-height: 1.25; }
+  .relic-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .relic-slot {
+    background: var(--bg);
+    border: 1px dashed var(--border-bright);
+    border-radius: 9px;
+    padding: 7px 5px;
+    text-align: center;
+    font-size: 9.5px;
+    min-height: 54px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .relic-slot.filled {
+    border-style: solid;
+    border-color: var(--violet);
+    background: rgba(167,139,250,0.1);
+  }
+  .auto-pill {
+    border: 1px solid var(--border-bright);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 999px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .auto-pill.on {
+    border-color: var(--emerald);
+    background: rgba(16,185,129,0.16);
+    color: #6ee7b7;
+  }
+  .btn-row-4 {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .btn-row-4 .btn { min-width: 0; padding: 6px 3px; font-size: 10px; }
+
+
+  .ach-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 8px 10px;
+    opacity: 0.62;
+    transition: opacity 0.2s, border-color 0.2s;
+  }
+  .ach-card.unlocked {
+    opacity: 1;
+    border-color: rgba(16,185,129,0.55);
+    background: linear-gradient(120deg, rgba(16,185,129,0.10), #121922 65%);
+  }
+  .ach-badge {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: var(--panel-2);
+    border: 1px solid var(--border-bright);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ach-card.unlocked .ach-badge {
+    border-color: var(--emerald);
+    box-shadow: 0 0 10px rgba(16,185,129,0.28);
+  }
+  .ach-body { flex: 1; min-width: 0; }
+  .ach-title { font-size: 11.5px; font-weight: 700; color: var(--text); }
+  .ach-desc { font-size: 9.5px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+
+
+  /* Upgraded Toast Notification Stack */
+  .toast-stack {
+    position: absolute;
+    top: 56px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    pointer-events: none;
+    z-index: 55;
+  }
+  .toast-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    background: rgba(18, 25, 34, 0.96);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255,255,255,0.08);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    animation: toastIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    backdrop-filter: blur(6px);
+  }
+  .toast-item.out { animation: toastOut 0.28s ease-in forwards; }
+  .toast-item.ok { border-color: rgba(16, 185, 129, 0.7); }
+  .toast-item.info { border-color: rgba(56, 189, 248, 0.7); }
+  .toast-item.err { border-color: rgba(244, 63, 94, 0.7); }
+  .toast-bar { width: 3px; height: 18px; border-radius: 2px; background: var(--amber); flex-shrink: 0; }
+  .toast-item.ok .toast-bar { background: var(--emerald); }
+  .toast-item.info .toast-bar { background: var(--cyan); }
+  .toast-item.err .toast-bar { background: var(--rose); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(-14px) scale(0.95); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes toastOut {
+    from { opacity: 1; transform: translateY(0) scale(1); }
+    to   { opacity: 0; transform: translateY(-10px) scale(0.95); }
+  }
+
+  /* Cell Upgrade & Floating Text Juice Animations */
+  .cell.lv-pop { animation: lvPop 0.48s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes lvPop {
+    0%   { transform: scale(1); filter: brightness(1); }
+    35%  { transform: scale(1.12); filter: brightness(1.45); border-color: #fbbf24; box-shadow: 0 0 22px rgba(251,191,36,0.75); }
+    100% { transform: scale(1); filter: brightness(1); }
+  }
+  .float-txt {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    transform: translate(-50%, 0);
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #fef08a;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.9);
+    pointer-events: none;
+    z-index: 20;
+    white-space: nowrap;
+    animation: floatUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .float-txt.cyan { color: #7dd3fc; }
+  .float-txt.green { color: #6ee7b7; }
+  @keyframes floatUp {
+    0%   { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+    25%  { transform: translate(-50%, -10px) scale(1.08); }
+    100% { opacity: 0; transform: translate(-50%, -34px) scale(0.95); }
+  }
+
+  /* NPC Narrator Card */
+  .npc-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 9px;
+    background: linear-gradient(90deg, rgba(56,189,248,0.10), rgba(18,25,34,0.92));
+    border: 1px solid rgba(56,189,248,0.34);
+    border-radius: 10px;
+  }
+  .npc-avatar {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: #101923;
+    border: 1px solid rgba(56,189,248,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .npc-text-wrap { flex: 1; min-width: 0; }
+  .npc-name {
+    font-size: 8.5px;
+    font-weight: 800;
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .npc-msg {
+    font-size: 10px;
+    color: var(--text);
+    line-height: 1.28;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .npc-btn {
+    border: 1px solid rgba(56,189,248,0.45);
+    background: rgba(56,189,248,0.14);
+    color: #7dd3fc;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 4px 7px;
+    border-radius: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Intro Prologue Overlay */
+  .intro-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 90;
+    background:
+      radial-gradient(circle at 50% 30%, rgba(245,158,11,0.18), transparent 55%),
+      linear-gradient(180deg, #0b1016 0%, #06090d 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 20px;
+    text-align: center;
+    transition: opacity 0.35s ease;
+  }
+  .intro-overlay.hidden { opacity: 0; pointer-events: none; }
+  .intro-emblem {
+    width: 84px;
+    height: 84px;
+    margin-bottom: 14px;
+    filter: drop-shadow(0 0 22px rgba(245,158,11,0.45));
+  }
+  .intro-title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--text);
+  }
+  .intro-sub {
+    font-size: 11px;
+    color: var(--amber);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-top: 4px;
+    margin-bottom: 18px;
+  }
+  .intro-dialog {
+    width: 100%;
+    max-width: 340px;
+    background: rgba(18,25,34,0.92);
+    border: 1px solid rgba(56,189,248,0.4);
+    border-radius: 13px;
+    padding: 13px 14px;
+    text-align: left;
+    margin-bottom: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+  }
+  .intro-step-dots {
+    display: flex;
+    gap: 5px;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+  .intro-dot { width: 18px; height: 3px; border-radius: 2px; background: var(--border-bright); }
+  .intro-dot.active { background: var(--amber); }
+
+  /* AI Panel Stats */
+  .ai-score-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 11px;
+    background: rgba(56,189,248,0.08);
+    border: 1px solid rgba(56,189,248,0.35);
+    border-radius: 10px;
+    margin: 8px 0;
+  }
+  .ai-big-pct { font-size: 22px; font-weight: 800; color: var(--cyan); font-variant-numeric: tabular-nums; }
+  .guide-step {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+  }
+  .guide-step strong { color: var(--amber); font-size: 11px; display: block; margin-bottom: 2px; }
+  .guide-step span { font-size: 10px; color: var(--muted); line-height: 1.38; }
+
+
+  /* Live Machine Idle Animations (paused automatically when stalled) */
+  @keyframes drillBounce {
+    0%, 100% { transform: translateY(0px); }
+    45%      { transform: translateY(2.2px); }
+    70%      { transform: translateY(-0.6px); }
+  }
+  @keyframes furnaceGlow {
+    0%, 100% { filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45)) drop-shadow(0 0 3px rgba(249,115,22,0.35)); transform: scale(1); }
+    50%      { filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45)) drop-shadow(0 0 11px rgba(251,146,60,0.85)); transform: scale(1.04); }
+  }
+  @keyframes steamBreath {
+    0%, 100% { transform: scale(1); opacity: 0.94; filter: drop-shadow(0 0 2px rgba(56,189,248,0.25)); }
+    50%      { transform: scale(1.055); opacity: 1; filter: drop-shadow(0 0 9px rgba(56,189,248,0.72)); }
+  }
+  @keyframes armSwing {
+    0%, 100% { transform: rotate(0deg); transform-origin: 40% 78%; }
+    50%      { transform: rotate(-9deg); transform-origin: 40% 78%; }
+  }
+  @keyframes energyBlink {
+    0%, 100% { filter: drop-shadow(0 0 2px rgba(52,211,153,0.3)); }
+    50%      { filter: drop-shadow(0 0 10px rgba(52,211,153,0.9)); }
+  }
+  @keyframes cellPlaceSlam {
+    0%   { transform: scale(1.22); opacity: 0.5; filter: brightness(1.6); }
+    65%  { transform: scale(0.96); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; filter: brightness(1); }
+  }
+  @keyframes ambientRise {
+    0%   { transform: translateY(115%) scale(0.6); opacity: 0; }
+    20%  { opacity: 0.55; }
+    80%  { opacity: 0.35; }
+    100% { transform: translateY(-20%) scale(1.1); opacity: 0; }
+  }
+  @keyframes sparkOut {
+    0%   { transform: translate(-50%, -50%) scale(0.2); opacity: 1; }
+    100% { transform: translate(var(--tx), var(--ty)) scale(0.05); opacity: 0; }
+  }
+
+  .cell.occupied:not(.stalled) .anim-drill   { animation: drillBounce 0.65s ease-in-out infinite; }
+  .cell.occupied:not(.stalled) .anim-furnace { animation: furnaceGlow 1.6s ease-in-out infinite; }
+  .cell.occupied:not(.stalled) .anim-steam   { animation: steamBreath 1.9s ease-in-out infinite; }
+  .cell.occupied:not(.stalled) .anim-arm     { animation: armSwing 1.8s ease-in-out infinite; }
+  .cell.occupied:not(.stalled) .anim-energy  { animation: energyBlink 1.5s ease-in-out infinite; }
+  .cell.occupied.stalled .cell-svg { opacity: 0.45; filter: grayscale(0.75); }
+  .cell.place-slam { animation: cellPlaceSlam 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+
+  /* Subtle ambient shimmer inside occupied active cell */
+  .cell.occupied:not(.stalled)::after {
+    content: "";
+    position: absolute;
+    inset: -40%;
+    background: linear-gradient(125deg, transparent 42%, rgba(255,255,255,0.055) 50%, transparent 58%);
+    animation: cellSheen 5.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes cellSheen {
+    0%, 72% { transform: translateX(-120%); }
+    100%    { transform: translateX(120%); }
+  }
+
+  /* Enhanced progress bar with glowing tip */
+  .cell-status-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #059669, #34d399);
+    box-shadow: 0 0 6px rgba(52,211,153,0.75);
+    transition: width 0.2s linear;
+  }
+
+  /* Ambient floating sparks layer inside workshop grid */
+  .ambient-sparks {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    border-radius: 14px;
+    z-index: 0;
+  }
+  .amb-dot {
+    position: absolute;
+    bottom: 0;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--zone-accent);
+    box-shadow: 0 0 6px var(--zone-accent);
+    animation: ambientRise linear infinite;
+  }
+
+  /* Concentric pulse spark particle */
+  .spark-dot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #fbbf24;
+    box-shadow: 0 0 8px #f59e0b;
+    pointer-events: none;
+    z-index: 18;
+    animation: sparkOut 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .spark-dot.cyan { background: #7dd3fc; box-shadow: 0 0 8px #38bdf8; }
+
+  .hint-text {
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  @media (max-height: 740px) {
+    .main-view { padding: 6px 8px 8px; gap: 5px; }
+    .cell { aspect-ratio: 1 / 0.67; }
+    .cell-name { font-size: 8.5px; }
+    .quest-bar { padding: 5px 8px; }
+    .card { padding: 7px 9px; }
+    .btn { padding: 6px 8px; font-size: 10.5px; }
+  }
+
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Header -->
+  <header class="top-bar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" fill="none">
+        <rect x="2" y="2" width="28" height="28" rx="7" fill="#1c2631" stroke="#d97706" stroke-width="1.5"/>
+        <circle cx="16" cy="16" r="6" stroke="#f59e0b" stroke-width="2"/>
+        <path d="M16 5V9M16 23V27M5 16H9M23 16H27M8.2 8.2L11 11M21 21L23.8 23.8M23.8 8.2L21 11M11 21L8.2 23.8" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="brand-title">TRẠM ĐỊA CƠ</div>
+        <div class="brand-sub" id="depth-label">Tầng 1: Đất Sét</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="pill-stat" id="mult-pill">x1.00</div>
+      <button class="icon-btn" id="btn-ai" title="AI phân tích tiến độ" style="color:#7dd3fc;border-color:rgba(56,189,248,0.45);">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="6" width="16" height="12" rx="3"></rect>
+          <circle cx="9.5" cy="12" r="1.5" fill="currentColor"></circle>
+          <circle cx="14.5" cy="12" r="1.5" fill="currentColor"></circle>
+          <path d="M12 2v4M8 21h8"></path>
+        </svg>
+      </button>
+      <button class="icon-btn" id="btn-guide" title="Hướng dẫn chơi">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M9.5 9.2a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2-2.3 3.5"></path>
+          <circle cx="12" cy="17" r="0.8" fill="currentColor"></circle>
+        </svg>
+      </button>
+      <button class="icon-btn" id="btn-sound" title="Bật/Tắt âm thanh">
+        <svg id="sound-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Key Resource Strip -->
+  <div class="res-strip" id="res-strip"></div>
+
+  <!-- Main Content -->
+  <main class="main-view" id="main-view"></main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="workshop">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+      </svg>
+      <span>Xưởng</span>
+    </button>
+    <button class="nav-btn" data-tab="craft">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"></path>
+      </svg>
+      <span>Chế Tạo</span>
+    </button>
+    <button class="nav-btn" data-tab="chain">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="9" width="6" height="6" rx="1"></rect>
+        <rect x="16" y="4" width="6" height="6" rx="1"></rect>
+        <rect x="16" y="14" width="6" height="6" rx="1"></rect>
+        <path d="M8 12h4l2-5h2M12 12l2 5h2"></path>
+      </svg>
+      <span>Chuỗi</span>
+    </button>
+    <button class="nav-btn" data-tab="system">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7z"></path>
+      </svg>
+      <span>Hệ Thống</span>
+    </button>
+  </nav>
+
+  <!-- Upgraded Toast Stack -->
+  <div class="toast-stack" id="toast-stack"></div>
+
+  <!-- Intro Prologue Overlay -->
+  <div class="intro-overlay hidden" id="intro-overlay">
+    <svg class="intro-emblem" viewBox="0 0 80 80" fill="none">
+      <g class="spin-active">
+        <circle cx="40" cy="40" r="32" stroke="#f59e0b" stroke-width="2" stroke-dasharray="10 6"/>
+      </g>
+      <polygon points="40,12 64,26 64,54 40,68 16,54 16,26" fill="rgba(245,158,11,0.12)" stroke="#38bdf8" stroke-width="2"/>
+      <circle cx="40" cy="40" r="10" fill="rgba(245,158,11,0.35)" stroke="#fbbf24" stroke-width="2.5"/>
+    </svg>
+    <div class="intro-title">TRẠM ĐỊA CƠ</div>
+    <div class="intro-sub">Biên niên sử lòng đất</div>
+    <div class="intro-dialog">
+      <div class="npc-name" style="margin-bottom:4px;" id="intro-speaker">Kỹ Sư Trưởng Mạnh</div>
+      <div style="font-size:12px;color:var(--text);line-height:1.5;" id="intro-text"></div>
+    </div>
+    <div class="intro-step-dots" id="intro-dots"></div>
+    <div style="display:flex;gap:8px;width:100%;max-width:340px;">
+      <button class="btn" id="btn-intro-skip" style="flex:0.8;">Bỏ qua</button>
+      <button class="btn btn-primary" id="btn-intro-next" style="flex:1.4;">Tiếp tục</button>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modal">
+    <div class="modal-box" id="modal-content"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ===================== DATA DEFINITIONS ===================== */
+const RESOURCES = {
+  clay:       { name: "Đất Sét",          short: "Sét",    tier: 0, color: "#a16207" },
+  iron_ore:   { name: "Quặng Sắt",        short: "Q.Sắt",  tier: 0, color: "#94a3b8" },
+  copper_ore: { name: "Quặng Đồng",       short: "Q.Đồng", tier: 0, color: "#d97706" },
+  coal:       { name: "Than Đá",          short: "Than",   tier: 0, color: "#475569" },
+  water:      { name: "Nước Ngầm",        short: "Nước",   tier: 1, color: "#0284c7" },
+  brick:      { name: "Gạch Chịu Nhiệt",  short: "Gạch",   tier: 1, color: "#b45309" },
+  iron:       { name: "Phôi Sắt",         short: "Sắt",    tier: 1, color: "#cbd5e1" },
+  slag:       { name: "Xỉ Than",          short: "Xỉ",     tier: 1, color: "#64748b" },
+  copper:     { name: "Phôi Đồng",        short: "Đồng",   tier: 1, color: "#f59e0b" },
+  steam:      { name: "Hơi Nước",         short: "Hơi",    tier: 1, color: "#38bdf8" },
+  coke:       { name: "Than Cốc",         short: "Cốc",    tier: 2, color: "#334155" },
+  sulfur:     { name: "Lưu Huỳnh",        short: "L.Huỳnh",tier: 2, color: "#eab308" },
+  steel:      { name: "Thép Carbon",      short: "Thép",   tier: 2, color: "#e2e8f0" },
+  wire:       { name: "Dây Đồng",         short: "Dây",    tier: 2, color: "#fb923c" },
+  gear:       { name: "Bánh Răng Thép",   short: "B.Răng", tier: 2, color: "#93c5fd" },
+  oil:        { name: "Dầu Khoáng",       short: "Dầu",    tier: 2, color: "#713f12" },
+  acid:       { name: "Axit Lưu Huỳnh",   short: "Axit",   tier: 2, color: "#84cc16" },
+  quartz:     { name: "Thạch Anh",        short: "T.Anh",  tier: 2, color: "#67e8f9" },
+  silver_ore: { name: "Quặng Bạc",        short: "Q.Bạc",  tier: 2, color: "#d6d3d1" },
+  lube:       { name: "Dầu Bôi Trơn",     short: "B.Trơn", tier: 3, color: "#facc15" },
+  amber:      { name: "Nhựa Hổ Phách",    short: "H.Phách",tier: 3, color: "#f97316" },
+  silver:     { name: "Bạc Tinh Luyện",   short: "Bạc",    tier: 3, color: "#f1f5f9" },
+  lens:       { name: "Thấu Kính",        short: "T.Kính", tier: 3, color: "#22d3ee" },
+  circuit:    { name: "Mạch Điều Khiển",  short: "Mạch",   tier: 3, color: "#34d399" },
+  arm:        { name: "Cánh Tay Cơ Khí",  short: "Tay CK", tier: 3, color: "#a78bfa" },
+  alloy:      { name: "Hợp Kim Chịu Áp",  short: "H.Kim",  tier: 4, color: "#f43f5e" },
+  core:       { name: "Lõi Cộng Hưởng",   short: "Lõi",    tier: 4, color: "#38bdf8" },
+  geothermal: { name: "NL Địa Tâm",       short: "Đ.Tâm",  tier: 4, color: "#10b981" },
+  sand:       { name: "Cát Thạch Anh",    short: "Cát",    tier: 1, color: "#fde68a" },
+  glass:      { name: "Kính Chịu Nhiệt",  short: "Kính",   tier: 2, color: "#bae6fd" },
+  rubber:     { name: "Cao Su Khoáng",    short: "C.Su",   tier: 2, color: "#78716c" },
+  silicon:    { name: "Silic Tinh Khiết", short: "Silic",  tier: 3, color: "#94a3b8" },
+  titan_ore:  { name: "Quặng Titan",      short: "Q.Titan",tier: 3, color: "#cbd5e1" },
+  cobalt:     { name: "Quặng Coban",      short: "Coban",  tier: 3, color: "#60a5fa" },
+  titanium:   { name: "Phôi Titan",       short: "Titan",  tier: 4, color: "#e2e8f0" },
+  magnet:     { name: "Nam Châm Điện",    short: "N.Châm", tier: 4, color: "#3b82f6" },
+  uranium:    { name: "Quặng Uranium",    short: "Uran",   tier: 4, color: "#a3e635" },
+  plasma:     { name: "Plasma Lạnh",      short: "Plasma", tier: 5, color: "#38bdf8" },
+  chip_adv:   { name: "Vi Mạch Lượng Tử", short: "VM.LT",  tier: 5, color: "#c084fc" },
+  exotic:       { name: "Vật Chất Lạ",      short: "VC.Lạ",  tier: 5, color: "#f472b6" },
+  bronze:       { name: "Đồng Thau",        short: "Đ.Thau", tier: 1, color: "#d4a373" },
+  ferro_quartz: { name: "Sắt Thạch Anh",    short: "Sắt-TA", tier: 2, color: "#67e8f9" },
+  thermal_gel:  { name: "Gel Tản Nhiệt",    short: "Gel.TN", tier: 2, color: "#38bdf8" },
+  insulator:    { name: "Sứ Cách Điện",     short: "Sứ.CĐ",  tier: 2, color: "#e5e7eb" },
+  optic_fiber:  { name: "Sợi Quang Học",    short: "Sợi.QH", tier: 3, color: "#22d3ee" },
+  mag_core:     { name: "Lõi Từ Tính",      short: "Lõi.Từ", tier: 4, color: "#60a5fa" },
+  hyper_gear:   { name: "B.Răng Siêu Áp",   short: "BR.SA",  tier: 4, color: "#93c5fd" },
+  cryo_cell:    { name: "Pin Siêu Lạnh",    short: "Pin.SL", tier: 5, color: "#7dd3fc" },
+  star_alloy:   { name: "Hợp Kim Tinh Tú",  short: "HK.TT",  tier: 5, color: "#f472b6" },
+  void_glass:   { name: "Kính Hư Không",    short: "Kính.HK",tier: 5, color: "#c084fc" },
+  aether_dust:  { name: "Bụi Ê-te",         short: "Ê-te",   tier: 5, color: "#a3e635" },
+  omega_core:   { name: "Lõi Vô Cực",       short: "Vô Cực", tier: 5, color: "#fbbf24" }
+};
+
+const STRIP_RES = ["clay", "coal", "iron", "copper", "bronze", "steam", "steel", "gear", "oil", "thermal_gel", "silicon", "circuit", "titanium", "plasma", "exotic", "omega_core", "geothermal"];
+
+/* 20 Machines across 5 Tiers (0..4), mapped to 3 zones */
+const MACHINES = {
+  // Tier 0 - Zone surface
+  digger: {
+    id: "digger", name: "Máy Đào Nông", short: "Đào Nông", tier: 0, zone: 0, shape: "drill",
+    cost: { clay: 12 }, inputs: {}, outputs: { clay: 1.6, coal: 0.9 }, heatEmit: false,
+    desc: "Khai phá tầng đất mặt lấy Đất Sét và Than Đá."
+  },
+  quarry: {
+    id: "quarry", name: "Máy Khoan Đá", short: "Khoan Đá", tier: 0, zone: 0, shape: "drill2",
+    cost: { clay: 15, coal: 8 }, inputs: {}, outputs: { iron_ore: 1.2, copper_ore: 1.0 }, heatEmit: false,
+    desc: "Khoan đá nông để lấy Quặng Sắt và Quặng Đồng."
+  },
+  // Tier 1 - Zone surface
+  kiln: {
+    id: "kiln", name: "Lò Gạch", short: "Lò Gạch", tier: 1, zone: 0, shape: "furnace",
+    cost: { clay: 25, coal: 12 }, inputs: { clay: 1.2, coal: 0.6 }, outputs: { brick: 0.9 }, heatEmit: true,
+    desc: "Nung Đất Sét tạo Gạch Chịu Nhiệt. Tỏa nhiệt cho ô cạnh bên."
+  },
+  iron_smelter: {
+    id: "iron_smelter", name: "Lò Luyện Sắt", short: "Luyện Sắt", tier: 1, zone: 0, shape: "furnace",
+    cost: { brick: 10, coal: 15 }, inputs: { iron_ore: 1.0, coal: 0.5 }, outputs: { iron: 0.9, slag: 0.6 }, heatEmit: true,
+    desc: "Cần Gạch để xây. Cho Phôi Sắt và phụ phẩm Xỉ Than."
+  },
+  copper_smelter: {
+    id: "copper_smelter", name: "Lò Nấu Đồng", short: "Nấu Đồng", tier: 1, zone: 0, shape: "furnace",
+    cost: { brick: 10, iron_ore: 10 }, inputs: { copper_ore: 1.0, coal: 0.4 }, outputs: { copper: 0.9 }, heatEmit: true,
+    desc: "Tinh luyện Quặng Đồng thành Phôi Đồng dẫn điện."
+  },
+  pump: {
+    id: "pump", name: "Bơm Nước Ngầm", short: "Bơm Nước", tier: 1, zone: 0, shape: "pump",
+    cost: { iron: 8, brick: 6 }, inputs: {}, outputs: { water: 1.6 }, heatEmit: false,
+    desc: "Khai thác Nước Ngầm nuôi nồi hơi và bể hóa chất."
+  },
+  boiler: {
+    id: "boiler", name: "Nồi Hơi Áp Suất", short: "Nồi Hơi", tier: 1, zone: 0, shape: "boiler",
+    cost: { iron: 12, copper: 8 }, inputs: { water: 1.0 }, outputs: { steam: 1.0 }, heatEmit: false, steamBoostByHeat: true,
+    desc: "Đặt cạnh Lò để hút nhiệt dư, tăng mạnh sản lượng Hơi Nước."
+  },
+  // Tier 2 - Zone mid
+  coker: {
+    id: "coker", name: "Lò Than Cốc", short: "Than Cốc", tier: 2, zone: 1, shape: "furnace",
+    cost: { brick: 18, iron: 14 }, inputs: { coal: 1.2, slag: 0.6 }, outputs: { coke: 0.9, sulfur: 0.55 }, heatEmit: true,
+    desc: "Tái chế Xỉ Than thành Than Cốc và Lưu Huỳnh."
+  },
+  steel_furnace: {
+    id: "steel_furnace", name: "Lò Cao Thép", short: "Lò Thép", tier: 2, zone: 1, shape: "furnace2",
+    cost: { brick: 24, coke: 10, iron: 18 }, inputs: { iron: 1.0, coke: 0.7 }, outputs: { steel: 0.85 }, heatEmit: true,
+    desc: "Nung Phôi Sắt với Than Cốc tạo Thép Carbon bền nhiệt."
+  },
+  wire_mill: {
+    id: "wire_mill", name: "Máy Kéo Dây", short: "Kéo Dây", tier: 2, zone: 1, shape: "gear",
+    cost: { copper: 14, steam: 10 }, inputs: { copper: 0.9, steam: 0.5 }, outputs: { wire: 1.2 }, heatEmit: false,
+    desc: "Dùng Hơi Nước kéo Phôi Đồng thành Dây Đồng mịn."
+  },
+  gear_mill: {
+    id: "gear_mill", name: "Máy Phay B.Răng", short: "Phay BR", tier: 2, zone: 1, shape: "gear",
+    cost: { steel: 10, steam: 10 }, inputs: { steel: 0.8, steam: 0.5 }, outputs: { gear: 0.9 }, heatEmit: false,
+    desc: "Gia công Bánh Răng Thép, xương sống cơ khí bậc cao."
+  },
+  oil_rig: {
+    id: "oil_rig", name: "Giàn Khoan Dầu", short: "Khoan Dầu", tier: 2, zone: 1, shape: "rig",
+    cost: { gear: 8, steel: 12, steam: 12 }, inputs: { steam: 0.8 }, outputs: { oil: 1.1 }, heatEmit: false,
+    desc: "Hút Dầu Khoáng từ túi áp suất dưới tầng trung."
+  },
+  acid_tank: {
+    id: "acid_tank", name: "Bể Phản Ứng Hóa", short: "Bể Axit", tier: 2, zone: 1, shape: "tank",
+    cost: { brick: 16, wire: 10, water: 15 }, inputs: { sulfur: 0.5, water: 0.8 }, outputs: { acid: 0.8 }, heatEmit: false,
+    desc: "Chế tạo Axit Lưu Huỳnh tẩy quặng và mài thấu kính."
+  },
+  deep_drill: {
+    id: "deep_drill", name: "Máy Khoan Sâu", short: "Khoan Sâu", tier: 2, zone: 1, shape: "drill2",
+    cost: { gear: 12, oil: 10, steel: 10 }, inputs: { oil: 0.6, steam: 0.5 }, outputs: { quartz: 0.9, silver_ore: 0.7 }, heatEmit: false,
+    desc: "Đào sâu lấy Thạch Anh và Quặng Bạc quý."
+  },
+  // Tier 3 - Zone mid
+  distiller: {
+    id: "distiller", name: "Tháp Chưng Cất", short: "Chưng Cất", tier: 3, zone: 1, shape: "boiler",
+    cost: { steel: 18, gear: 10, oil: 12 }, inputs: { oil: 0.9, steam: 0.6 }, outputs: { lube: 0.7, amber: 0.55 }, heatEmit: false,
+    desc: "Tách Dầu Khoáng thành Dầu Bôi Trơn và Nhựa Hổ Phách."
+  },
+  silver_bath: {
+    id: "silver_bath", name: "Bể Tẩy Kim Loại", short: "Tẩy Bạc", tier: 3, zone: 1, shape: "tank",
+    cost: { acid: 10, brick: 20, wire: 12 }, inputs: { silver_ore: 0.7, acid: 0.5 }, outputs: { silver: 0.75 }, heatEmit: false,
+    desc: "Tinh luyện Quặng Bạc bằng Axit thành Bạc Tinh Luyện."
+  },
+  lens_grinder: {
+    id: "lens_grinder", name: "Máy Mài Quang", short: "Mài Kính", tier: 3, zone: 1, shape: "optic",
+    cost: { lube: 8, gear: 12, quartz: 12 }, inputs: { quartz: 0.8, acid: 0.4, lube: 0.4 }, outputs: { lens: 0.65 }, heatEmit: false,
+    desc: "Mài Thạch Anh chính xác tạo Thấu Kính Quang Học."
+  },
+  circuit_fab: {
+    id: "circuit_fab", name: "Xưởng Mạch Điện", short: "Mạch Điện", tier: 3, zone: 1, shape: "chip",
+    cost: { wire: 20, silver: 10, amber: 8 }, inputs: { wire: 1.0, silver: 0.5, amber: 0.4 }, outputs: { circuit: 0.6 }, heatEmit: false,
+    desc: "Lắp ráp Mạch Điều Khiển cho máy tự động bậc cuối."
+  },
+  robot_bench: {
+    id: "robot_bench", name: "Bàn Lắp Robot", short: "Tay Robot", tier: 3, zone: 1, shape: "arm",
+    cost: { gear: 16, circuit: 8, lube: 10 }, inputs: { gear: 0.7, circuit: 0.45 }, outputs: { arm: 0.45 }, heatEmit: false, boostNeighbors: true,
+    desc: "Tạo Cánh Tay Cơ Khí và tăng +35% tốc độ cho máy kề cạnh."
+  },
+  // Tier 4 - Zone deep
+  alloy_press: {
+    id: "alloy_press", name: "Lò Nén Hợp Kim", short: "Nén HK", tier: 4, zone: 2, shape: "furnace2",
+    cost: { steel: 28, arm: 6, amber: 12 }, inputs: { steel: 0.9, silver: 0.5, amber: 0.4, steam: 0.7 }, outputs: { alloy: 0.45 }, heatEmit: true,
+    desc: "Ép Hợp Kim Chịu Áp dùng riêng cho mũi khoan địa tâm."
+  },
+  core_lab: {
+    id: "core_lab", name: "Trạm Lắp Lõi", short: "Lắp Lõi", tier: 4, zone: 2, shape: "core",
+    cost: { lens: 8, circuit: 10, quartz: 20 }, inputs: { lens: 0.45, circuit: 0.45, quartz: 0.7 }, outputs: { core: 0.35 }, heatEmit: false,
+    desc: "Ghép Thấu Kính và Mạch thành Lõi Cộng Hưởng."
+  },
+  geo_tower: {
+    id: "geo_tower", name: "Tháp Địa Tâm", short: "Địa Tâm", tier: 4, zone: 2, shape: "core",
+    cost: { alloy: 8, core: 6, arm: 8 }, inputs: { arm: 0.35, core: 0.3, steam: 1.0 }, outputs: { geothermal: 0.5 }, heatEmit: false,
+    desc: "Khai thác Năng Lượng Địa Tâm để hạ tầng sâu hơn."
+  },
+  // New Tier 1-5 expansion machines (11 machines -> total 33!)
+  sand_sifter: {
+    id: "sand_sifter", name: "Máy Sàng Cát", short: "Sàng Cát", tier: 1, zone: 0, shape: "pump",
+    cost: { clay: 22, iron: 6 }, inputs: { water: 0.4 }, outputs: { sand: 1.5 }, heatEmit: false,
+    desc: "Tách Cát Thạch Anh từ bùn nước để luyện kính và silic."
+  },
+  glass_oven: {
+    id: "glass_oven", name: "Lò Kính Áp Suất", short: "Lò Kính", tier: 2, zone: 1, shape: "furnace",
+    cost: { brick: 16, sand: 14 }, inputs: { sand: 1.1, coal: 0.6 }, outputs: { glass: 0.9 }, heatEmit: true,
+    desc: "Nung Cát Thạch Anh thành Kính Chịu Nhiệt trong suốt."
+  },
+  rubber_press: {
+    id: "rubber_press", name: "Máy Ép Cao Su", short: "Ép C.Su", tier: 2, zone: 1, shape: "gear",
+    cost: { steel: 8, oil: 10 }, inputs: { oil: 0.7, sulfur: 0.35 }, outputs: { rubber: 0.95 }, heatEmit: false,
+    desc: "Lưu hóa Dầu Khoáng và Lưu Huỳnh tạo Cao Su Khoáng."
+  },
+  silicon_lab: {
+    id: "silicon_lab", name: "Lò Tinh Lọc Silic", short: "Lọc Silic", tier: 3, zone: 1, shape: "optic",
+    cost: { glass: 12, steel: 14, coke: 10 }, inputs: { sand: 1.2, coke: 0.5, acid: 0.3 }, outputs: { silicon: 0.7 }, heatEmit: true,
+    desc: "Tinh chế Cát thành Silic Tinh Khiết cho vi mạch bậc cao."
+  },
+  titan_drill: {
+    id: "titan_drill", name: "Giàn Khoan Titan", short: "Khoan TT", tier: 3, zone: 1, shape: "rig",
+    cost: { gear: 14, rubber: 10, oil: 14 }, inputs: { oil: 0.7, steam: 0.8 }, outputs: { titan_ore: 0.75, cobalt: 0.6 }, heatEmit: false,
+    desc: "Khai thác sâu mạch Quặng Titan và Quặng Coban."
+  },
+  titan_forge: {
+    id: "titan_forge", name: "Lò Luyện Titan", short: "L.Titan", tier: 4, zone: 2, shape: "furnace2",
+    cost: { alloy: 6, brick: 30, gear: 14 }, inputs: { titan_ore: 0.8, coke: 0.6, steam: 0.8 }, outputs: { titanium: 0.65 }, heatEmit: true,
+    desc: "Đúc Phôi Titan siêu bền chịu áp lực lõi sâu."
+  },
+  magnet_coil: {
+    id: "magnet_coil", name: "Xưởng Cuộn Từ", short: "Cuộn Từ", tier: 4, zone: 2, shape: "chip",
+    cost: { wire: 24, cobalt: 14, rubber: 10 }, inputs: { wire: 1.0, cobalt: 0.6, steel: 0.4 }, outputs: { magnet: 0.55 }, heatEmit: false, boostNeighbors: true,
+    desc: "Tạo Nam Châm Điện và truyền cộng hưởng +35% xung quanh."
+  },
+  centrifuge: {
+    id: "centrifuge", name: "Máy Ly Tâm Đồng Vị", short: "Ly Tâm", tier: 4, zone: 2, shape: "gear",
+    cost: { titanium: 10, glass: 16, circuit: 10 }, inputs: { acid: 0.7, steam: 1.0 }, outputs: { uranium: 0.45 }, heatEmit: false,
+    desc: "Chiết xuất Quặng Uranium phục vụ lò Plasma."
+  },
+  plasma_reactor: {
+    id: "plasma_reactor", name: "Lò Phản Ứng Plasma", short: "Plasma", tier: 5, zone: 3, shape: "plasma",
+    cost: { titanium: 16, magnet: 12, uranium: 8 }, inputs: { uranium: 0.4, magnet: 0.4, water: 1.2 }, outputs: { plasma: 0.6 }, heatEmit: true,
+    desc: "Sinh Plasma Lạnh năng lượng cực cao, tỏa nhiệt lớn."
+  },
+  quantum_fab: {
+    id: "quantum_fab", name: "Nhà Máy Lượng Tử", short: "Lượng Tử", tier: 5, zone: 3, shape: "quantum",
+    cost: { silicon: 18, lens: 12, plasma: 8 }, inputs: { silicon: 0.7, circuit: 0.5, plasma: 0.35 }, outputs: { chip_adv: 0.45 }, heatEmit: false, boostNeighbors: true,
+    desc: "Đúc Vi Mạch Lượng Tử và tăng tốc máy kề cạnh."
+  },
+  void_extractor: {
+    id: "void_extractor", name: "Trạm Trích Vật Chất", short: "VC.Lạ", tier: 5, zone: 3, shape: "quantum",
+    cost: { alloy: 14, chip_adv: 8, core: 10 }, inputs: { plasma: 0.45, chip_adv: 0.35, core: 0.25 }, outputs: { exotic: 0.35, geothermal: 1.8 }, heatEmit: false,
+    desc: "Khai thác Vật Chất Lạ và nhân vọt Năng Lượng Địa Tâm."
+  },
+  // 6 New Dual-Input Fusion Machines (total 39!)
+  mixer_bronze: {
+    id: "mixer_bronze", name: "Máy Trộn Đồng Thau", short: "Đ.Thau", tier: 1, zone: 0, shape: "furnace",
+    cost: { iron: 10, copper: 10, brick: 8 }, inputs: { copper: 0.7, iron: 0.7 }, outputs: { bronze: 0.85 }, heatEmit: true,
+    desc: "Kết hợp Phôi Đồng + Phôi Sắt đúc Đồng Thau bền bỉ."
+  },
+  gel_lab: {
+    id: "gel_lab", name: "Bể Pha Gel Nhiệt", short: "Gel.TN", tier: 2, zone: 1, shape: "tank",
+    cost: { bronze: 10, oil: 8, steam: 10 }, inputs: { steam: 0.6, oil: 0.6 }, outputs: { thermal_gel: 0.8 }, heatEmit: false, steamBoostByHeat: true,
+    desc: "Pha Hơi Nước + Dầu Khoáng tạo Gel Tản Nhiệt siêu tốc."
+  },
+  fiber_loom: {
+    id: "fiber_loom", name: "Máy Dệt Sợi Quang", short: "Sợi.QH", tier: 3, zone: 1, shape: "optic",
+    cost: { glass: 12, lens: 6, bronze: 12 }, inputs: { glass: 0.6, lens: 0.4 }, outputs: { optic_fiber: 0.7 }, heatEmit: false,
+    desc: "Kết hợp Kính + Thấu Kính kéo Sợi Quang Học."
+  },
+  hyper_press: {
+    id: "hyper_press", name: "Máy Ép Siêu Áp", short: "BR.SA", tier: 4, zone: 2, shape: "gear",
+    cost: { titanium: 10, gear: 14, thermal_gel: 10 }, inputs: { gear: 0.6, titanium: 0.5 }, outputs: { hyper_gear: 0.55 }, heatEmit: false,
+    desc: "Ép Bánh Răng Thép + Phôi Titan tạo Bánh Răng Siêu Áp."
+  },
+  cryo_forge: {
+    id: "cryo_forge", name: "Lò Siêu Lạnh", short: "Pin.SL", tier: 5, zone: 3, shape: "plasma",
+    cost: { plasma: 6, silicon: 14, thermal_gel: 12 }, inputs: { plasma: 0.4, silicon: 0.6 }, outputs: { cryo_cell: 0.5 }, heatEmit: false, boostNeighbors: true,
+    desc: "Kết hợp Plasma + Silic đúc Pin Siêu Lạnh, làm mát ô kề."
+  },
+  omega_nexus: {
+    id: "omega_nexus", name: "Đài Hợp Nhất Vô Cực", short: "Vô Cực", tier: 5, zone: 3, shape: "quantum",
+    cost: { star_alloy: 6, cryo_cell: 6, hyper_gear: 8 }, inputs: { star_alloy: 0.25, chip_adv: 0.25 }, outputs: { omega_core: 0.25, geothermal: 3.5 }, heatEmit: false, boostNeighbors: true,
+    desc: "Đỉnh cao hợp nhất: Hợp Kim Tinh Tú + Vi Mạch Lượng Tử."
+  }
+};
+
+const ZONE_NAMES = ["Bề Mặt", "Tầng Trung", "Lõi Sâu", "Lượng Tử"];
+const DEPTH_TIERS = [
+  { name: "Tầng 1: Đất Sét", req: 50, bonus: 0.5 },
+  { name: "Tầng 2: Đá Bazan", req: 200, bonus: 0.75 },
+  { name: "Tầng 3: Mạch Magma", req: 800, bonus: 1.0 },
+  { name: "Tầng 4: Lõi Tinh Thể", req: 3000, bonus: 1.5 }
+];
+
+const GEO_TREE = [
+  { id: "mine",   name: "Khai Thác",  desc: "+25% sản lượng/cấp",   baseCost: 1 },
+  { id: "fusion", name: "Hợp Thể",    desc: "+30% hiệu quả ống nối", baseCost: 1 },
+  { id: "auto",   name: "Tự Động",    desc: "+1 sản lượng kết hợp",  baseCost: 2 }
+];
+const RELIC_POOL = [
+  { id: "r_brass",   name: "Bản Vẽ Đồng Cổ",  desc: "+20% tốc độ toàn trạm", mult: 0.20, syn: 0 },
+  { id: "r_steam",   name: "Van Hơi Vĩnh Cửu", desc: "+35% cộng hưởng ống",   mult: 0,    syn: 0.35 },
+  { id: "r_core",    name: "Mảnh Lõi Địa Tâm", desc: "+30% tốc độ & +15% ống", mult: 0.30, syn: 0.15 },
+  { id: "r_prism",   name: "Lăng Kính Quang",  desc: "+45% tốc độ toàn trạm", mult: 0.45, syn: 0 },
+  { id: "r_omega",   name: "Bia Đá Vô Cực",    desc: "+60% tốc độ & +40% ống", mult: 0.60, syn: 0.40 }
+];
+
+const UPGRADES = [
+  { id: "speed1", name: "Bôi Trơn Tổng Thể", desc: "+25% tốc độ toàn bộ máy móc.", cost: { iron: 40, copper: 30 }, mult: 0.25 },
+  { id: "steam1", name: "Ống Dẫn Kép", desc: "+40% hiệu quả cộng hưởng Hơi Nước & Lò.", cost: { brick: 40, steam: 35 }, synergy: 0.4 },
+  { id: "offline1", name: "Kho Đệm Áp Suất", desc: "Tăng trần thời gian farm offline từ 2 giờ lên 8 giờ.", cost: { steel: 30, gear: 18 }, offlineHours: 8 },
+  { id: "robot1", name: "Tối Ưu Chu Kỳ", desc: "+35% tốc độ toàn trạm và giảm chi phí lắp mô-đun.", cost: { circuit: 18, lube: 25 }, mult: 0.35 },
+  { id: "plasma1", name: "Ổn Định Từ Trường", desc: "+45% tốc độ toàn trạm khi mở nhánh Titan & Plasma.", cost: { titanium: 20, magnet: 14 }, mult: 0.45 },
+  { id: "quantum1", name: "Đồng Bộ Lượng Tử", desc: "+60% tốc độ toàn trạm và mở trần offline lên 12 giờ.", cost: { chip_adv: 10, exotic: 6 }, mult: 0.60, offlineHours: 12 }
+];
+
+const MOD_TYPES = {
+  drive:  { name: "Lõi Động Lực",  baseRes: "iron",   baseAmt: 12 },
+  head:   { name: "Đầu Tác Nghiệp", baseRes: "copper", baseAmt: 12 },
+  cooler: { name: "Ống Tản Nhiệt",  baseRes: "brick",  baseAmt: 12 }
+};
+
+const FUSION_RECIPES = [
+  { id: "f_bronze",    a: "copper",     b: "iron",     costA: 6, costB: 6, out: "bronze",       qty: 4, hint: "Hai kim loại cơ bản luyện kim" },
+  { id: "f_ferroq",    a: "iron",       b: "quartz",   costA: 5, costB: 4, out: "ferro_quartz", qty: 3, hint: "Kim loại + tinh thể dẫn sóng" },
+  { id: "f_gel",       a: "steam",      b: "oil",      costA: 6, costB: 4, out: "thermal_gel",  qty: 4, hint: "Hơi nóng + dầu khoáng" },
+  { id: "f_insul",     a: "brick",      b: "rubber",   costA: 6, costB: 4, out: "insulator",    qty: 3, hint: "Vật liệu chịu nhiệt + đàn hồi" },
+  { id: "f_fiber",     a: "glass",      b: "lens",     costA: 5, costB: 3, out: "optic_fiber",  qty: 3, hint: "Hai vật liệu quang học" },
+  { id: "f_magcore",   a: "magnet",     b: "titanium", costA: 3, costB: 4, out: "mag_core",     qty: 2, hint: "Từ trường + kim loại siêu bền" },
+  { id: "f_hgear",     a: "gear",       b: "titanium", costA: 4, costB: 3, out: "hyper_gear",   qty: 3, hint: "Cơ khí + Titan" },
+  { id: "f_cryo",      a: "plasma",     b: "silicon",  costA: 3, costB: 4, out: "cryo_cell",    qty: 2, hint: "Năng lượng cao + bán dẫn" },
+  { id: "f_star",      a: "titanium",   b: "exotic",   costA: 4, costB: 2, out: "star_alloy",   qty: 2, hint: "Phôi lõi sâu + Vật Chất Lạ" },
+  { id: "f_voidg",     a: "glass",      b: "exotic",   costA: 5, costB: 2, out: "void_glass",   qty: 2, hint: "Kính + Vật Chất Lạ" },
+  { id: "f_aether",    a: "uranium",    b: "plasma",   costA: 3, costB: 3, out: "aether_dust",  qty: 2, hint: "Đồng vị phóng xạ + Plasma" },
+  { id: "f_omega",     a: "star_alloy", b: "chip_adv", costA: 2, costB: 2, out: "omega_core",   qty: 1, hint: "Siêu hợp kim + Vi mạch đỉnh cao" }
+];
+
+/* Dual-Machine Adjacent Synergy Combos on the 4x4 Grid */
+const PAIR_COMBOS = [
+  { a: "iron_smelter", b: "copper_smelter", bonus: 0.45, name: "Cặp Luyện Đôi" },
+  { a: "pump",         b: "boiler",         bonus: 0.50, name: "Tuần Hoàn Hơi" },
+  { a: "coker",        b: "steel_furnace",  bonus: 0.50, name: "Lò Cốc-Thép" },
+  { a: "oil_rig",      b: "distiller",      bonus: 0.45, name: "Tổ Hợp Dầu" },
+  { a: "silicon_lab",  b: "circuit_fab",    bonus: 0.55, name: "Tuyến Bán Dẫn" },
+  { a: "plasma_reactor", b: "quantum_fab",  bonus: 0.65, name: "Lõi Lượng Tử" }
+];
+
+const INTRO_PAGES = [
+  { speaker: "Kỹ Sư Trưởng Mạnh", text: "Mặt đất đã cạn kiệt tài nguyên. Tôi đã kích hoạt lại Máy Đào Nông đầu tiên ở Tầng Bề Mặt để làm bàn đạp khoan sâu xuống lòng đất." },
+  { speaker: "AI Lõi Số", text: "Hệ thống ghi nhận 52 tài nguyên và 39 mẫu máy qua 6 bậc công nghiệp. Mỗi máy đều liên kết chặt chẽ — không có bậc trước sẽ không thể đúc khung bậc sau." },
+  { speaker: "Kỹ Sư Trưởng Mạnh", text: "Hãy đặt máy cạnh nhau để nối ống cộng hưởng, thử nghiệm Xưởng Kết Hợp 2→1 và mở đường tới Lõi Vô Cực. Trạm đã sẵn sàng!" }
+];
+
+const NPC_TIPS = [
+  "Kỹ Sư Mạnh: Đặt Máy Khoan Đá cạnh Lò Gạch để nhận cộng hưởng ống xanh.",
+  "Kỹ Sư Mạnh: Vào Chế Tạo → Kết Hợp để ghép 2 nguyên liệu tìm công thức hiếm.",
+  "Kỹ Sư Mạnh: Lò Luyện Sắt + Lò Nấu Đồng đặt kề nhau sẽ mở ống vàng x1.45!",
+  "AI Lõi Số: Bấm nút robot trên thanh tiêu đề để tôi phân tích nút thắt và mục tiêu kế tiếp.",
+  "Kỹ Sư Mạnh: Đừng quên nâng cấp máy lên Lv.5 hoặc dùng chế độ x5 / MAX cho nhanh!"
+];
+
+function getNPCContextLine() {
+  const mCount = countMachines(state);
+  const fCount = Object.keys(state.discoveredFusions || {}).length;
+  const stalledCount = ui.stalled.flat().filter(Boolean).length;
+  if (stalledCount > 0) return { speaker: "AI Lõi Số", text: `Cảnh báo: có ${stalledCount} máy đang thiếu đầu vào. Chạm Nút thắt để xử lý ngay.` };
+  if (mCount < 2) return { speaker: "Kỹ Sư Mạnh", text: "Hãy vào Chế Tạo → Xây thêm Máy Khoan Đá để lấy Sắt và Đồng đầu tiên." };
+  if ((state.res.brick || 0) < 1 && mCount >= 2) return { speaker: "Kỹ Sư Mạnh", text: "Tuyệt! Bước tiếp theo là dựng Lò Gạch để mở khóa chuỗi luyện kim." };
+  if (fCount === 0 && (state.res.iron || 0) >= 6 && (state.res.copper || 0) >= 6) return { speaker: "AI Lõi Số", text: "Đủ Phôi Đồng + Phôi Sắt rồi! Mở Chế Tạo → Kết Hợp để đúc Đồng Thau ngay." };
+  return { speaker: "Kỹ Sư Mạnh", text: NPC_TIPS[(Math.floor(Date.now() / 12000)) % NPC_TIPS.length].replace(/^[^:]+:\s*/, "") };
+}
+
+function getAIAnalysis() {
+  const totalM = Object.keys(MACHINES).length;
+  const placedUnique = new Set(state.grids.flat().filter(Boolean).map(c => c.id)).size;
+  const fDone = Object.keys(state.discoveredFusions || {}).length;
+  const aDone = Object.keys(state.achievements || {}).length;
+  const pct = Math.min(100, Math.round(((placedUnique / totalM) * 40) + ((fDone / FUSION_RECIPES.length) * 30) + ((aDone / ACHIEVEMENTS.length) * 30)));
+
+  const stalled = [];
+  for (let z = 0; z < 4; z++) {
+    for (let i = 0; i < 16; i++) {
+      const c = state.grids[z][i];
+      if (!c || !ui.stalled[z][i]) continue;
+      const def = MACHINES[c.id];
+      const miss = Object.entries(def.inputs).filter(([ik, iv]) => (state.res[ik] || 0) < iv).map(([ik]) => RESOURCES[ik].short);
+      stalled.push({ name: def.short, zone: ZONE_NAMES[z], miss: miss.join(", ") || "chờ tích lũy" });
+    }
+  }
+
+  let nextGoal = "Mở rộng dây chuyền khai thác Bậc 0–1";
+  let actionLabel = "Mở Xây Máy";
+  let actionFn = () => { ui.tab = "craft"; ui.craftSub = "build"; updateNavActive(); renderMain(); };
+
+  if (stalled.length > 0) {
+    nextGoal = `Gỡ tắc cho ${stalled[0].name} (${stalled[0].zone}) đang thiếu: ${stalled[0].miss}`;
+    actionLabel = "Xem Nút Thắt";
+    actionFn = () => openBottleneckModal();
+  } else if (countMachines(state) < 3) {
+    nextGoal = "Đặt thêm máy để hoàn thành Mục tiêu đầu tiên và mở rộng sản lượng nền.";
+  } else if ((state.res.brick || 0) < 10 && !state.grids[0].some(c => c && c.id === "kiln")) {
+    nextGoal = "Dựng Lò Gạch để mở khóa Lò Luyện Sắt và Lò Nấu Đồng.";
+  } else if (fDone < 1) {
+    nextGoal = "Vào Xưởng Kết Hợp thử ghép Phôi Đồng + Phôi Sắt để mở khóa Đồng Thau.";
+    actionLabel = "Mở Kết Hợp";
+    actionFn = () => { ui.tab = "craft"; ui.craftSub = "fusion"; updateNavActive(); renderMain(); };
+  } else if ((state.mods || []).length === 0) {
+    nextGoal = "Đúc 1 Mô-đun Hợp Kim gắn vào máy chủ lực để tăng tốc đột phá.";
+    actionLabel = "Đúc Hợp Kim";
+    actionFn = () => { ui.tab = "craft"; ui.craftSub = "alloy"; updateNavActive(); renderMain(); };
+  } else if (state.res.geothermal >= DEPTH_TIERS[Math.min(state.depthLevel, DEPTH_TIERS.length - 1)].req) {
+    nextGoal = "Đã đủ Năng Lượng Địa Tâm! Có thể khoan xuống tầng mới ngay bây giờ.";
+    actionLabel = "Hạ Tầng Sâu";
+    actionFn = () => { ui.tab = "system"; ui.sysSub = "descend"; updateNavActive(); renderMain(); };
+  } else {
+    nextGoal = `Khám phá tiếp ${FUSION_RECIPES.length - fDone} công thức Kết Hợp và mở khóa các máy Bậc cao hơn.`;
+    actionLabel = "Mở Chuỗi";
+    actionFn = () => { ui.tab = "chain"; updateNavActive(); renderMain(); };
+  }
+
+  return { pct, placedUnique, totalM, fDone, aDone, stalled, nextGoal, actionLabel, actionFn };
+}
+
+const ACHIEVEMENTS = [
+  { id: "a_m3",      name: "Khởi Công Trạm",     desc: "Đặt tổng cộng 3 máy lên lưới",              check: s => countMachines(s) >= 3 },
+  { id: "a_m10",     name: "Dây Chuyền Lớn",     desc: "Đặt tổng cộng 10 máy lên lưới",             check: s => countMachines(s) >= 10 },
+  { id: "a_m20",     name: "Đại Công Xưởng",     desc: "Đặt tổng cộng 20 máy lên lưới",             check: s => countMachines(s) >= 20 },
+  { id: "a_lv5",     name: "Cơ Khí Tinh Chỉnh",  desc: "Nâng một máy bất kỳ lên Lv.5",              check: s => s.grids.flat().some(c => c && (c.lv || 1) >= 5) },
+  { id: "a_mod1",    name: "Thợ Hợp Kim",        desc: "Đúc ít nhất 1 Mô-đun hợp kim",              check: s => (s.mods || []).length >= 1 },
+  { id: "a_fuse1",   name: "Nhà Giả Kim",        desc: "Khám phá công thức Kết Hợp đầu tiên",       check: s => Object.keys(s.discoveredFusions || {}).length >= 1 },
+  { id: "a_fuse6",   name: "Bậc Thầy Pha Trộn",  desc: "Khám phá 6 công thức Kết Hợp",              check: s => Object.keys(s.discoveredFusions || {}).length >= 6 },
+  { id: "a_fuse12",  name: "Toàn Thư Công Thức", desc: "Khám phá đủ 12 công thức Kết Hợp",          check: s => Object.keys(s.discoveredFusions || {}).length >= 12 },
+  { id: "a_dual",    name: "Cộng Hưởng Đôi",     desc: "Kích hoạt ít nhất 1 cặp ống vàng trên lưới",check: () => ui.synergyCache.flat().some(x => x && x.links && x.links.some(l => typeof l === "object" && l.dual)) },
+  { id: "a_titan",   name: "Kỷ Nguyên Titan",    desc: "Sở hữu ít nhất 1 Phôi Titan",               check: s => (s.res.titanium || 0) >= 1 },
+  { id: "a_omega",   name: "Đỉnh Cao Vô Cực",    desc: "Chế tạo được Lõi Vô Cực",                   check: s => (s.res.omega_core || 0) >= 1 },
+  { id: "a_desc1",   name: "Xuyên Lòng Đất",     desc: "Hoàn thành Hạ Tầng Sâu ít nhất 1 lần",      check: s => (s.depthLevel || 0) >= 1 }
+];
+
+function getAchBadgeSVG(unlocked) {
+  const c = unlocked ? "#10b981" : "#64748b";
+  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+    <polygon points="12,2 20,7 20,17 12,22 4,17 4,7" stroke="${c}" stroke-width="2" fill="${unlocked ? 'rgba(16,185,129,0.22)' : 'transparent'}"/>
+    <circle cx="12" cy="12" r="3.5" fill="${c}"/>
+  </svg>`;
+}
+
+const QUESTS = [
+  { id: "q1", title: "Mở rộng khai phá", desc: "Đặt tổng cộng 3 máy trên lưới", check: s => countMachines(s) >= 3, reward: { clay: 35, coal: 25, iron_ore: 20 } },
+  { id: "q2", title: "Lò gạch đầu tiên", desc: "Tạo ra ít nhất 10 Gạch Chịu Nhiệt", check: s => (s.res.brick || 0) >= 10, reward: { iron_ore: 30, copper_ore: 25 } },
+  { id: "q3", title: "Bước vào thời Hơi Nước", desc: "Tích lũy 15 Hơi Nước", check: s => (s.res.steam || 0) >= 15, reward: { iron: 25, copper: 25, brick: 20 } },
+  { id: "q4", title: "Kỹ sư Hợp Kim", desc: "Đúc ít nhất 1 Mô-đun hợp kim", check: s => s.mods.length >= 1, reward: { coal: 40, iron: 30, copper: 30 } },
+  { id: "q5", title: "Cơ khí chính xác", desc: "Sở hữu 10 Thép Carbon", check: s => (s.res.steel || 0) >= 10, reward: { steam: 30, wire: 25 } },
+  { id: "q6", title: "Dầu khoáng tầng trung", desc: "Sở hữu 15 Dầu Khoáng", check: s => (s.res.oil || 0) >= 15, reward: { gear: 12, quartz: 18 } },
+  { id: "q7", title: "Kỷ nguyên Điện Tử", desc: "Chế tạo 5 Mạch Điều Khiển", check: s => (s.res.circuit || 0) >= 5, reward: { titanium: 8, lube: 20 } },
+  { id: "q8", title: "Siêu cơ giới Titan", desc: "Đúc 8 Phôi Titan", check: s => (s.res.titanium || 0) >= 8, reward: { magnet: 8, amber: 25 } },
+  { id: "q9", title: "Chạm ngưỡng Lượng Tử", desc: "Khai thác 3 Vật Chất Lạ", check: s => (s.res.exotic || 0) >= 3, reward: { geothermal: 80 } }
+];
+function countMachines(s) {
+  return s.grids.reduce((acc, g) => acc + g.filter(Boolean).length, 0);
+}
+function getActiveQuest() {
+  return QUESTS.find(q => !(state.claimedQuests || {})[q.id]) || null;
+}
+
+/* ===================== STATE ===================== */
+const SAVE_KEY = "tram_dia_co_save_v1";
+
+function createDefaultState() {
+  const res = {};
+  Object.keys(RESOURCES).forEach(k => res[k] = 0);
+  res.clay = 24;
+  res.coal = 12;
+  res.iron_ore = 6;
+  res.copper_ore = 4;
+
+  // 4 zones x 16 cells (4x4)
+  const grids = [
+    Array(16).fill(null),
+    Array(16).fill(null),
+    Array(16).fill(null),
+    Array(16).fill(null)
+  ];
+  // Start with 1 Máy Đào Nông pre-placed so the game feels alive immediately!
+  grids[0][5] = { id: "digger", modId: null, heat: 0, progress: 0, lv: 1 };
+
+  return {
+    res,
+    grids,
+    mods: [],
+    nextModId: 1,
+    upgrades: {},
+    depthLevel: 0,
+    geoPoints: 0,
+    claimedQuests: {},
+    achievements: {},
+    seenIntro: false,
+    discoveredFusions: {},
+    autoFusions: {},
+    geoTree: { mine: 0, fusion: 0, auto: 0 },
+    relics: [],
+    equippedRelics: [null, null, null],
+    totalProduced: 0,
+    sound: true,
+    lastSave: Date.now()
+  };
+}
+
+let state = createDefaultState();
+
+// UI state (not saved)
+let ui = {
+  tab: "workshop",
+  zone: 0,
+  craftSub: "build",
+  chainSub: "flow",
+  sysSub: "research",
+  selectedCell: 5,
+  placingMachineId: null,
+  alloy: { copper: 40, iron: 40, quartz: 10, amber: 10 },
+  modType: "drive",
+  rates: {},
+  tierFilter: "all",
+  resExpanded: false,
+  fuseA: "copper",
+  fuseB: "iron",
+  fusePicking: "a",
+  buyMode: 1,
+  movingFrom: null,
+  eventCell: null,
+  eventTimer: 0,
+  eventCooldown: 18,
+  autoFuseClock: 0,
+  stalled: [[], [], [], []],
+  synergyCache: [[], [], [], []],
+  lastTick: performance.now(),
+  renderAccum: 0
+};
+
+/* ===================== AUDIO (Web Audio API) ===================== */
+let audioCtx = null;
+function ensureAudio() {
+  if (!state.sound) return null;
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+function playTone(freq, dur, type = "triangle", gainVal = 0.06, slideTo = null) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+  g.gain.setValueAtTime(gainVal, now);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  osc.connect(g);
+  g.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + dur + 0.02);
+}
+const sfx = {
+  click: () => playTone(420, 0.045, "square", 0.025, 280),
+  place: () => { playTone(160, 0.09, "triangle", 0.08, 90); setTimeout(() => playTone(520, 0.08, "sine", 0.05, 680), 45); },
+  pulse: () => playTone(260, 0.14, "sawtooth", 0.05, 580),
+  craft: () => { playTone(320, 0.08, "square", 0.04, 480); setTimeout(() => playTone(640, 0.12, "triangle", 0.06, 760), 70); },
+  err:   () => playTone(140, 0.12, "sawtooth", 0.045, 95),
+  descend: () => { playTone(120, 0.35, "sawtooth", 0.07, 55); setTimeout(() => playTone(440, 0.3, "triangle", 0.06, 880), 180); }
+};
+
+/* ===================== HELPERS ===================== */
+function fmt(n) {
+  if (!Number.isFinite(n)) return "0";
+  const abs = Math.abs(n);
+  if (abs >= 1e6) return (n / 1e6).toFixed(2) + "M";
+  if (abs >= 1e4) return (n / 1e3).toFixed(1) + "K";
+  if (abs >= 100) return Math.floor(n).toString();
+  if (abs >= 10) return n.toFixed(1);
+  return n.toFixed(2);
+}
+
+function fmtRate(n) {
+  if (!Number.isFinite(n) || Math.abs(n) < 0.005) return "0/s";
+  const sign = n > 0 ? "+" : "";
+  return sign + (Math.abs(n) >= 10 ? n.toFixed(1) : n.toFixed(2)) + "/s";
+}
+
+function toast(msg, kind = "amber") {
+  const stack = document.getElementById("toast-stack");
+  if (!stack) return;
+  if (msg.startsWith("Thành tựu") || msg.startsWith("Hoàn thành") || msg.startsWith("Khám phá")) kind = "ok";
+  else if (msg.startsWith("Chưa đủ") || msg.startsWith("Không đủ") || msg.startsWith("Thiếu") || msg.startsWith("Mã lưu không")) kind = "err";
+  else if (msg.startsWith("Chạy nền") || msg.startsWith("Đã bật") || msg.startsWith("Cảnh báo")) kind = "info";
+
+  const item = document.createElement("div");
+  item.className = `toast-item ${kind}`;
+  item.innerHTML = `<span class="toast-bar"></span><span>${msg}</span>`;
+  stack.appendChild(item);
+  while (stack.children.length > 3) stack.removeChild(stack.firstChild);
+  setTimeout(() => {
+    item.classList.add("out");
+    setTimeout(() => item.remove(), 300);
+  }, 2400);
+}
+
+function spawnCellFX(idx, label, cls = "") {
+  const el = document.querySelector(`.cell[data-idx="${idx}"]`);
+  if (!el) return;
+  el.classList.remove("lv-pop");
+  void el.offsetWidth;
+  el.classList.add("lv-pop");
+  const ft = document.createElement("div");
+  ft.className = `float-txt ${cls}`;
+  ft.textContent = label;
+  el.appendChild(ft);
+  setTimeout(() => ft.remove(), 920);
+  // Radial spark burst (8 particles)
+  const count = 8;
+  for (let k = 0; k < count; k++) {
+    const ang = (Math.PI * 2 * k) / count;
+    const dist = 28 + Math.random() * 14;
+    const sp = document.createElement("span");
+    sp.className = `spark-dot ${cls === "cyan" ? "cyan" : ""}`;
+    sp.style.setProperty("--tx", `${Math.cos(ang) * dist}px`);
+    sp.style.setProperty("--ty", `${Math.sin(ang) * dist}px`);
+    el.appendChild(sp);
+    setTimeout(() => sp.remove(), 580);
+  }
+}
+
+function canAfford(cost) {
+  return Object.entries(cost).every(([k, v]) => (state.res[k] || 0) >= v - 1e-6);
+}
+
+function spendCost(cost) {
+  Object.entries(cost).forEach(([k, v]) => {
+    state.res[k] = Math.max(0, (state.res[k] || 0) - v);
+  });
+}
+
+function refundCost(cost, ratio = 0.8) {
+  Object.entries(cost).forEach(([k, v]) => {
+    state.res[k] = (state.res[k] || 0) + Math.floor(v * ratio);
+  });
+}
+
+function getGlobalMult() {
+  let m = 1 + state.geoPoints * 0.1;
+  if (state.upgrades.speed1) m += 0.25;
+  if (state.upgrades.robot1) m += 0.35;
+  if (state.upgrades.plasma1) m += 0.45;
+  if (state.upgrades.quantum1) m += 0.60;
+  const gt = state.geoTree || {};
+  m += (gt.mine || 0) * 0.25;
+  (state.equippedRelics || []).forEach(rid => {
+    const rel = RELIC_POOL.find(r => r.id === rid);
+    if (rel) m += rel.mult;
+  });
+  m += Object.keys(state.achievements || {}).length * 0.05;
+  return m;
+}
+
+function getNeighbors(idx) {
+  const r = Math.floor(idx / 4);
+  const c = idx % 4;
+  const out = [];
+  if (r > 0) out.push(idx - 4);
+  if (r < 3) out.push(idx + 4);
+  if (c > 0) out.push(idx - 1);
+  if (c < 3) out.push(idx + 1);
+  return out;
+}
+
+function computeCellMultiplier(zone, idx) {
+  const cell = state.grids[zone][idx];
+  if (!cell) return { mult: 1, synergyBonus: 0, links: [] };
+  const def = MACHINES[cell.id];
+  let synergy = 0;
+  const links = [];
+  let synFactor = state.upgrades.steam1 ? 1.4 : 1.0;
+  synFactor += ((state.geoTree && state.geoTree.fusion) || 0) * 0.30;
+  (state.equippedRelics || []).forEach(rid => {
+    const rel = RELIC_POOL.find(r => r.id === rid);
+    if (rel) synFactor += rel.syn;
+  });
+
+  getNeighbors(idx).forEach(ni => {
+    const nb = state.grids[zone][ni];
+    if (!nb) return;
+    const ndef = MACHINES[nb.id];
+    let connected = false;
+
+    if (def.steamBoostByHeat && ndef.heatEmit) {
+      synergy += 0.6 * synFactor;
+      connected = true;
+    } else if (def.heatEmit && ndef.steamBoostByHeat) {
+      synergy += 0.15 * synFactor;
+      connected = true;
+    }
+    if (ndef.boostNeighbors) {
+      synergy += 0.35;
+      connected = true;
+    }
+    if ((def.tier === 0 || def.tier === 1) && ndef.heatEmit && !def.heatEmit && !def.steamBoostByHeat) {
+      synergy += 0.2;
+      connected = true;
+    }
+    let isDual = false;
+    PAIR_COMBOS.forEach(pc => {
+      if ((cell.id === pc.a && nb.id === pc.b) || (cell.id === pc.b && nb.id === pc.a)) {
+        synergy += pc.bonus;
+        connected = true;
+        isDual = true;
+      }
+    });
+    if (connected) links.push(isDual ? { idx: ni, dual: true } : ni);
+  });
+
+  let modBoost = 0;
+  if (cell.modId) {
+    const mod = state.mods.find(m => m.id === cell.modId);
+    if (mod) {
+      modBoost += mod.speedBonus;
+      if (links.length > 0) modBoost += mod.resonanceBonus * links.length;
+    }
+  }
+
+  const lv = cell.lv || 1;
+  const lvMult = 1 + (lv - 1) * 0.45;
+  const evMult = (cell.boostUntil && cell.boostUntil > Date.now()) ? 2.5 : 1;
+  return {
+    mult: getGlobalMult() * lvMult * evMult * (1 + synergy + modBoost),
+    synergyBonus: synergy,
+    modBonus: modBoost,
+    lv,
+    links
+  };
+}
+
+function getLevelUpCost(def, lv) {
+  const scale = Math.pow(1.55, lv - 1);
+  const out = {};
+  Object.entries(def.cost).forEach(([k, v]) => {
+    out[k] = Math.max(2, Math.ceil(v * 0.65 * scale));
+  });
+  return out;
+}
+
+function getBulkLevelUp(def, curLv, mode) {
+  let levels = 0;
+  const totalCost = {};
+  let tempLv = curLv;
+  const limit = mode === "max" ? 50 : Number(mode);
+  const avail = Object.assign({}, state.res);
+  for (let i = 0; i < limit; i++) {
+    const step = getLevelUpCost(def, tempLv);
+    const ok = Object.entries(step).every(([k, v]) => (avail[k] || 0) >= v - 1e-6);
+    if (!ok && mode === "max") break;
+    if (!ok && mode !== "max") {
+      // Return cost of requested count even if unaffordable for display
+      Object.entries(step).forEach(([k, v]) => totalCost[k] = (totalCost[k] || 0) + v);
+      levels++;
+      tempLv++;
+      continue;
+    }
+    Object.entries(step).forEach(([k, v]) => {
+      avail[k] = (avail[k] || 0) - v;
+      totalCost[k] = (totalCost[k] || 0) + v;
+    });
+    levels++;
+    tempLv++;
+  }
+  if (levels === 0) {
+    return { levels: 1, cost: getLevelUpCost(def, curLv), canAfford: canAfford(getLevelUpCost(def, curLv)) };
+  }
+  return { levels, cost: totalCost, canAfford: canAfford(totalCost) };
+}
+
+function getModById(id) {
+  return state.mods.find(m => m.id === id) || null;
+}
+
+function isMachineUnlocked(def) {
+  if (def.tier === 0) return true;
+  // Unlocked when at least 1 ingredient has ever been obtained (>0) or enough resources
+  return Object.keys(def.cost).some(k => (state.res[k] || 0) > 0) ||
+    Object.values(state.grids).flat().some(c => c && MACHINES[c.id].tier >= def.tier - 1);
+}
+
+/* ===================== SVG MACHINE ICONS ===================== */
+function getAnimClass(shape) {
+  if (shape === "drill" || shape === "drill2" || shape === "rig") return "anim-drill";
+  if (shape === "furnace" || shape === "furnace2") return "anim-furnace";
+  if (shape === "pump" || shape === "boiler" || shape === "tank") return "anim-steam";
+  if (shape === "arm") return "anim-arm";
+  if (shape === "chip" || shape === "optic") return "anim-energy";
+  return "";
+}
+function getMachineSVG(shape, active = true) {
+  const cMain = active ? "#f59e0b" : "#64748b";
+  const cSub = active ? "#38bdf8" : "#475569";
+  const spinCls = active ? "spin-active" : "";
+  switch (shape) {
+    case "drill":
+      return `<svg class="cell-svg" viewBox="0 0 40 40" fill="none">
+        <rect x="8" y="4" width="24" height="11" rx="3" fill="#263445" stroke="${cMain}" stroke-width="1.8"/>
+        <rect x="12" y="7" width="16" height="4" rx="1" fill="${active ? 'rgba(245,158,11,0.45)' : '#1e293b'}"/>
+        <polygon points="11,15 29,15 20,36" fill="#19232e" stroke="${cMain}" stroke-width="1.8"/>
+        <path d="M13 20H27M15.5 25H24.5M18 30H22" stroke="${cSub}" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="20" cy="35" r="2" fill="${active ? '#38bdf8' : '#475569'}"/>
+      </svg>`;
+    case "drill2":
+      return `<svg class="cell-svg" viewBox="0 0 40 40" fill="none">
+        <rect x="6" y="4" width="28" height="10" rx="2" fill="#24303d" stroke="${cSub}" stroke-width="1.8"/>
+        <polygon points="10,14 20,36 30,14" fill="#1c2631" stroke="${cMain}" stroke-width="1.8"/>
+        <circle cx="20" cy="9" r="3" fill="${cMain}"/>
+        <path d="M14 20L26 24M15 26L24 29" stroke="${cSub}" stroke-width="1.5"/>
+      </svg>`;
+    case "furnace":
+      return `<svg class="cell-svg" viewBox="0 0 40 40" fill="none">
+        <path d="M13 11V5H27V11" fill="#1c2631" stroke="${cMain}" stroke-width="1.8"/>
+        <rect x="6" y="11" width="28" height="24" rx="4" fill="#243242" stroke="${cMain}" stroke-width="1.8"/>
+        <path d="M12 35V24C12 19 28 19 28 24V35" fill="${active ? 'rgba(249,115,22,0.38)' : '#111820'}" stroke="${cMain}" stroke-width="1.6"/>
+        <circle cx="20" cy="27" r="4.2" fill="${active ? '#fb923c' : '#334155'}"/>
+        <circle cx="20" cy="27" r="2" fill="${active ? '#fef08a' : '#475569'}"/>
+      </svg>`;
+    case "furnace2":
+      return `<svg class="cell-svg" viewBox="0 0 40 40" fill="none">
+        <rect x="5" y="12" width="30" height="23" rx="3" fill="#24303d" stroke="#f43f5e" stroke-width="1.8"/>
+        <path d="M11 12V4H17V12M23 12V4H29V12" stroke="${cMain}" stroke-width="1.8"/>
+        <rect x="12" y="21" width="16" height="9" rx="2" fill="${active ? 'rgba(244,63,94,0.35)' : '#151c24'}" stroke="${cMain}" stroke-width="1.5"/>
+      </svg>`;
+    case "pump":
+      return `<svg class="cell-svg" viewBox="0 0 40 40" fill="none">
+        <rect x="8" y="22" width="24" height="12" rx="3" fill="#1c2631" stroke="${cSub}" stroke-width="1.8"/>
+        <path d="M20 22V8M12 10H28" stroke="${cSub}" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="20" cy="28" r="3.5" fill="${cSub}"/>
+      </svg>`;
+    case "boiler":
+      return `<svg class="cell-svg" viewBox="0 0 40 40" fill="none">
+        <ellipse cx="20" cy="24" rx="12" ry="10" fill="#1c2631" stroke="${cSub}" stroke-width="1.8"/>
+        <path d="M14 14C14 9 17 9 17 5M20 14C20 9 23 9 23 5M26 14C26 10 28 10 28 6" stroke="${cSub}" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="20" cy="24" r="4" stroke="${cMain}" stroke-width="1.5"/>
+      </svg>`;
+    case "gear":
+      return `<svg class="cell-svg" viewBox="0 0 40 40" fill="none">
+        <g class="${spinCls}">
+          <circle cx="20" cy="20" r="10" fill="#1c2631" stroke="${cMain}" stroke-width="2"/>
+          <path d="M20 5V9M20 31V35M5 20H9M31 20H35M9.4 9.4L12.2 12.2M27.8 27.8L30.6 30.6M30.6 9.4L27.8 12.2M12.2 27.8L9.4 30.6" stroke="${cMain}" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="20" cy="20" r="4" stroke="${cSub}" stroke-width="1.6"/>
+        </g>
+      </svg>`;
+    case "rig":
+      return `<svg class="cell-svg" viewBox="0 0 40 40" fill="none">
+        <path d="M10 35L20 6L30 35M8 35H32M14 23H26M16 15H24" stroke="${cMain}" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="20" cy="30" r="3" fill="#713f12" stroke="${cSub}" stroke-width="1.4"/>
+      </svg>`;
+    case "tank":
+      return `<svg class="cell-svg" viewBox="0 0 40 40" fill="none">
+        <rect x="9" y="8" width="22" height="26" rx="4" fill="#1c2631" stroke="#84cc16" stroke-width="1.8"/>
+        <rect x="11" y="19" width="18" height="13" rx="2" fill="rgba(132,204,22,0.32)"/>
+        <path d="M15 8V5H25V8" stroke="${cSub}" stroke-width="1.8"/>
+      </svg>`;
+    case "optic":
+      return `<svg class="cell-svg" viewBox="0 0 40 40" fill="none">
+        <polygon points="20,6 32,20 20,34 8,20" fill="rgba(34,211,238,0.16)" stroke="#22d3ee" stroke-width="1.8"/>
+        <circle cx="20" cy="20" r="5" stroke="${cMain}" stroke-width="1.6"/>
+      </svg>`;
+    case "chip":
+      return `<svg class="cell-svg" viewBox="0 0 40 40" fill="none">
+        <rect x="10" y="10" width="20" height="20" rx="3" fill="#1c2631" stroke="#34d399" stroke-width="1.8"/>
+        <path d="M15 5V10M20 5V10M25 5V10M15 30V35M20 30V35M25 30V35M5 15H10M5 20H10M5 25H10M30 15H35M30 20H35M30 25H35" stroke="${cMain}" stroke-width="1.5"/>
+        <rect x="15" y="15" width="10" height="10" rx="1" fill="rgba(52,211,153,0.35)"/>
+      </svg>`;
+    case "arm":
+      return `<svg class="cell-svg" viewBox="0 0 40 40" fill="none">
+        <rect x="8" y="30" width="24" height="5" rx="2" fill="#24303d" stroke="#a78bfa" stroke-width="1.6"/>
+        <path d="M15 30L12 18L24 10" stroke="#a78bfa" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="12" cy="18" r="3" fill="${cMain}"/>
+        <path d="M24 10L31 7M24 10L29 16" stroke="${cSub}" stroke-width="2" stroke-linecap="round"/>
+      </svg>`;
+    case "core":
+      return `<svg class="cell-svg" viewBox="0 0 40 40" fill="none">
+        <g class="${spinCls}">
+          <circle cx="20" cy="20" r="13" stroke="${cSub}" stroke-width="1.6" stroke-dasharray="6 3"/>
+        </g>
+        <circle cx="20" cy="20" r="7" fill="rgba(16,185,129,0.28)" stroke="#10b981" stroke-width="2"/>
+        <circle cx="20" cy="20" r="2.5" fill="#f8fafc"/>
+      </svg>`;
+    case "plasma":
+      return `<svg class="cell-svg" viewBox="0 0 40 40" fill="none">
+        <g class="${spinCls}">
+          <ellipse cx="20" cy="20" rx="14" ry="7" stroke="#38bdf8" stroke-width="1.6"/>
+          <ellipse cx="20" cy="20" rx="7" ry="14" stroke="#a78bfa" stroke-width="1.6"/>
+        </g>
+        <circle cx="20" cy="20" r="4.5" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.4"/>
+      </svg>`;
+    case "quantum":
+      return `<svg class="cell-svg" viewBox="0 0 40 40" fill="none">
+        <g class="${spinCls}">
+          <polygon points="20,4 34,12 34,28 20,36 6,28 6,12" stroke="#f472b6" stroke-width="1.6" fill="rgba(244,114,182,0.12)"/>
+        </g>
+        <polygon points="20,10 28,20 20,30 12,20" stroke="#c084fc" stroke-width="1.8" fill="rgba(192,132,252,0.22)"/>
+        <circle cx="20" cy="20" r="2.8" fill="#fdf4ff"/>
+      </svg>`;
+    default:
+      return `<svg class="cell-svg" viewBox="0 0 40 40" fill="none"><rect x="10" y="10" width="20" height="20" rx="4" stroke="${cMain}" stroke-width="2"/></svg>`;
+  }
+}
+
+/* ===================== ALLOY CRAFTING LOGIC ===================== */
+function getAlloyPreview() {
+  const { copper, iron, quartz, amber } = ui.alloy;
+  const total = copper + iron + quartz + amber || 1;
+  const c = copper / total, i = iron / total, q = quartz / total, a = amber / total;
+  const speedBonus = +(c * 0.45 + q * 0.15).toFixed(2);
+  const resonanceBonus = +(q * 0.28).toFixed(2);
+  const heatResist = +(i * 0.5).toFixed(2);
+  const storageBonus = +(a * 0.4).toFixed(2);
+
+  // Determine 2 dominant traits
+  const traits = [
+    { key: "Dẫn truyền", val: c, desc: `+${Math.round(speedBonus * 100)}% tốc độ chạy` },
+    { key: "Bền nhiệt",  val: i, desc: `+${Math.round(heatResist * 100)}% ổn định nhiệt` },
+    { key: "Cộng hưởng", val: q, desc: `+${Math.round(resonanceBonus * 100)}% mỗi ống nối` },
+    { key: "Lưu áp",     val: a, desc: `+${Math.round(storageBonus * 100)}% hiệu quả xung` }
+  ].sort((x, y) => y.val - x.val);
+
+  return { traits: [traits[0], traits[1]], speedBonus, resonanceBonus, heatResist, storageBonus };
+}
+
+function getModCraftCost() {
+  const discount = state.upgrades.robot1 ? 0.75 : 1.0;
+  const base = MOD_TYPES[ui.modType];
+  const cost = {};
+  cost[base.baseRes] = Math.max(4, Math.round(base.baseAmt * discount));
+  if (ui.alloy.quartz > 15) cost.quartz = Math.max(2, Math.round((ui.alloy.quartz / 20) * discount));
+  if (ui.alloy.amber > 15) cost.amber = Math.max(2, Math.round((ui.alloy.amber / 25) * discount));
+  if (ui.alloy.copper >= 30) cost.copper = Math.max(4, Math.round((ui.alloy.copper / 10) * discount));
+  if (ui.alloy.iron >= 30) cost.iron = Math.max(4, Math.round((ui.alloy.iron / 10) * discount));
+  return cost;
+}
+
+function craftMod() {
+  const cost = getModCraftCost();
+  if (!canAfford(cost)) {
+    sfx.err();
+    toast("Chưa đủ nguyên liệu đúc mô-đun");
+    return;
+  }
+  spendCost(cost);
+  const prev = getAlloyPreview();
+  const mod = {
+    id: state.nextModId++,
+    type: ui.modType,
+    name: `${MOD_TYPES[ui.modType].name} (${prev.traits[0].key})`,
+    trait1: prev.traits[0].key,
+    trait2: prev.traits[1].key,
+    speedBonus: prev.speedBonus,
+    resonanceBonus: prev.resonanceBonus,
+    heatResist: prev.heatResist,
+    storageBonus: prev.storageBonus,
+    cost
+  };
+  state.mods.push(mod);
+  sfx.craft();
+  toast(`Đã đúc: ${mod.name}`);
+  saveGame();
+  renderMain();
+}
+
+/* ===================== SIMULATION LOOP ===================== */
+function simulate(dt) {
+  const rates = {};
+  Object.keys(RESOURCES).forEach(k => rates[k] = 0);
+
+  for (let z = 0; z < 4; z++) {
+    const stalledZone = [];
+    const synZone = [];
+    for (let i = 0; i < 16; i++) {
+      const cell = state.grids[z][i];
+      if (!cell) {
+        stalledZone.push(false);
+        synZone.push({ mult: 1, synergyBonus: 0, modBonus: 0, links: [] });
+        continue;
+      }
+      const def = MACHINES[cell.id];
+      const info = computeCellMultiplier(z, i);
+      synZone.push(info);
+      const mult = info.mult;
+
+      // Check inputs
+      let canRun = true;
+      for (const [ik, iv] of Object.entries(def.inputs)) {
+        if ((state.res[ik] || 0) < iv * mult * dt * 0.999) {
+          canRun = false;
+          break;
+        }
+      }
+      stalledZone.push(!canRun);
+
+      if (canRun) {
+        for (const [ik, iv] of Object.entries(def.inputs)) {
+          const delta = iv * mult * dt;
+          state.res[ik] = Math.max(0, state.res[ik] - delta);
+          rates[ik] -= iv * mult;
+        }
+        for (const [ok, ov] of Object.entries(def.outputs)) {
+          const delta = ov * mult * dt;
+          state.res[ok] = (state.res[ok] || 0) + delta;
+          rates[ok] += ov * mult;
+          state.totalProduced += delta;
+        }
+        cell.progress = (cell.progress + dt * Math.min(2.2, mult)) % 1;
+      }
+    }
+    ui.stalled[z] = stalledZone;
+    ui.synergyCache[z] = synZone;
+  }
+  ui.rates = rates;
+
+  // Check achievements
+  if (!state.achievements) state.achievements = {};
+  ACHIEVEMENTS.forEach(a => {
+    if (!state.achievements[a.id] && a.check(state)) {
+      state.achievements[a.id] = true;
+      sfx.craft();
+      toast(`Thành tựu mới: ${a.name} (+5%)`);
+      try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) {}
+    }
+  });
+
+  // Auto-run discovered recipes every 2.0s
+  ui.autoFuseClock += dt;
+  if (ui.autoFuseClock >= 2.0) {
+    ui.autoFuseClock = 0;
+    const bonusQty = ((state.geoTree && state.geoTree.auto) || 0);
+    Object.keys(state.autoFusions || {}).forEach(fid => {
+      if (!state.autoFusions[fid]) return;
+      const r = FUSION_RECIPES.find(x => x.id === fid);
+      if (!r) return;
+      if ((state.res[r.a] || 0) >= r.costA && (state.res[r.b] || 0) >= r.costB) {
+        state.res[r.a] -= r.costA;
+        state.res[r.b] -= r.costB;
+        state.res[r.out] = (state.res[r.out] || 0) + r.qty + bonusQty;
+      }
+    });
+  }
+
+  // Random Grid Event spawner (Mạch Quặng Giàu / Tụ Áp Hơi Nước)
+  if (ui.eventCell) {
+    ui.eventTimer -= dt;
+    if (ui.eventTimer <= 0) { ui.eventCell = null; ui.eventCooldown = 16 + Math.random() * 14; }
+  } else {
+    ui.eventCooldown -= dt;
+    if (ui.eventCooldown <= 0) {
+      const occupied = [];
+      for (let i = 0; i < 16; i++) if (state.grids[ui.zone][i]) occupied.push(i);
+      if (occupied.length > 0) {
+        const pick = occupied[Math.floor(Math.random() * occupied.length)];
+        ui.eventCell = { zone: ui.zone, idx: pick, type: Math.random() < 0.55 ? "rich" : "surge" };
+        ui.eventTimer = 14;
+      } else {
+        ui.eventCooldown = 10;
+      }
+    }
+  }
+}
+
+function pulseCell(zone, idx) {
+  const cell = state.grids[zone][idx];
+  if (!cell) return;
+  const def = MACHINES[cell.id];
+  const info = computeCellMultiplier(zone, idx);
+  const mod = cell.modId ? getModById(cell.modId) : null;
+  const burstSecs = 3.0 * (1 + (mod ? mod.storageBonus : 0));
+
+  let canRun = true;
+  for (const [ik, iv] of Object.entries(def.inputs)) {
+    if ((state.res[ik] || 0) < iv * info.mult * 1.2) { canRun = false; break; }
+  }
+  if (!canRun && Object.keys(def.inputs).length > 0) {
+    sfx.err();
+    toast("Thiếu nguyên liệu đầu vào cho xung quá tải");
+    return;
+  }
+  for (const [ik, iv] of Object.entries(def.inputs)) {
+    state.res[ik] = Math.max(0, state.res[ik] - iv * info.mult * 1.2);
+  }
+  for (const [ok, ov] of Object.entries(def.outputs)) {
+    state.res[ok] = (state.res[ok] || 0) + ov * info.mult * burstSecs;
+  }
+  sfx.pulse();
+  const outEntry = Object.entries(def.outputs)[0];
+  if (outEntry) spawnCellFX(idx, `+${fmt(outEntry[1] * info.mult * burstSecs)} ${RESOURCES[outEntry[0]].short}`, "cyan");
+
+  const el = document.querySelector(`.cell[data-idx="${idx}"]`);
+  if (el) {
+    const ring = document.createElement("div");
+    ring.className = "pulse-ring";
+    el.appendChild(ring);
+    setTimeout(() => ring.remove(), 460);
+  }
+  updateStrip();
+}
+
+/* ===================== RENDERING ===================== */
+function updateStrip() {
+  const strip = document.getElementById("res-strip");
+  if (!strip) return;
+  const activeKeys = Object.keys(RESOURCES).filter(k => {
+    const r = RESOURCES[k];
+    const val = state.res[k] || 0;
+    const rate = ui.rates[k] || 0;
+    return r.tier === 0 || val > 0.01 || Math.abs(rate) >= 0.005;
+  });
+  // Show up to 8 key chips cleanly in 2 rows (4x2), or all active when expanded
+  const shown = ui.resExpanded ? activeKeys : activeKeys.slice(0, 8);
+  const hiddenCount = Math.max(0, activeKeys.length - shown.length);
+
+  let html = `<div class="res-grid-bar ${ui.resExpanded ? 'expanded' : ''}">`;
+  shown.forEach(k => {
+    const r = RESOURCES[k];
+    const val = state.res[k] || 0;
+    const rate = ui.rates[k] || 0;
+    const cls = rate > 0.01 ? "rate-pos" : rate < -0.01 ? "rate-neg" : "rate-zero";
+    const rateShort = Math.abs(rate) < 0.005 ? "0" : (rate > 0 ? "+" : "") + (Math.abs(rate) >= 10 ? rate.toFixed(0) : rate.toFixed(1));
+    html += `<div class="res-chip" title="${r.name}: ${fmt(val)} (${fmtRate(rate)})">
+      <div class="res-chip-top">
+        <span class="res-dot" style="background:${r.color};color:${r.color}"></span>
+        <span class="res-chip-name">${r.short}</span>
+      </div>
+      <div class="res-chip-bottom">
+        <span class="res-chip-val">${fmt(val)}</span>
+        <span class="res-chip-rate ${cls}">${rateShort}</span>
+      </div>
+    </div>`;
+  });
+  html += `</div>`;
+
+  if (activeKeys.length > 8 || ui.resExpanded) {
+    html += `<div class="res-bar-foot">
+      <button class="res-toggle-btn" id="btn-res-toggle">${ui.resExpanded ? 'Thu gọn' : `Xem thêm ${hiddenCount} tài nguyên`}</button>
+    </div>`;
+  }
+  strip.innerHTML = html;
+
+  const tgl = document.getElementById("btn-res-toggle");
+  if (tgl) tgl.addEventListener("click", () => {
+    sfx.click();
+    ui.resExpanded = !ui.resExpanded;
+    updateStrip();
+    if (ui.tab === "workshop") requestAnimationFrame(drawPipesSVG);
+  });
+
+  const multPill = document.getElementById("mult-pill");
+  if (multPill) multPill.textContent = "x" + getGlobalMult().toFixed(2);
+  const depthLabel = document.getElementById("depth-label");
+  if (depthLabel) {
+    const d = DEPTH_TIERS[Math.min(state.depthLevel, DEPTH_TIERS.length - 1)];
+    depthLabel.textContent = d.name;
+  }
+}
+
+function drawPipesSVG() {
+  const layer = document.getElementById("pipe-layer");
+  const board = document.getElementById("grid-board");
+  if (!layer || !board) return;
+  const bw = board.clientWidth;
+  const bh = board.clientHeight;
+  layer.setAttribute("viewBox", `0 0 ${bw} ${bh}`);
+  const bRect = board.getBoundingClientRect();
+  const syn = ui.synergyCache[ui.zone] || [];
+  const drawn = new Set();
+  let lines = "";
+
+  for (let i = 0; i < 16; i++) {
+    const info = syn[i];
+    if (!info || !info.links) continue;
+    const elA = board.querySelector(`.cell[data-idx="${i}"]`);
+    if (!elA) continue;
+    const rA = elA.getBoundingClientRect();
+    const x1 = rA.left - bRect.left + rA.width / 2;
+    const y1 = rA.top - bRect.top + rA.height / 2;
+
+    info.links.forEach(link => {
+      const isDual = typeof link === "object" && link.dual;
+      const j = typeof link === "object" ? link.idx : link;
+      const key = i < j ? `${i}-${j}` : `${j}-${i}`;
+      if (drawn.has(key)) return;
+      drawn.add(key);
+      const elB = board.querySelector(`.cell[data-idx="${j}"]`);
+      if (!elB) return;
+      const rB = elB.getBoundingClientRect();
+      const x2 = rB.left - bRect.left + rB.width / 2;
+      const y2 = rB.top - bRect.top + rB.height / 2;
+      lines += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#090d12" stroke-width="${isDual ? 7.5 : 6}" stroke-linecap="round" stroke-opacity="0.9"/>`;
+      lines += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isDual ? '#f59e0b' : '#38bdf8'}" stroke-width="${isDual ? 4.8 : 3.6}" stroke-linecap="round" stroke-opacity="0.24"/>`;
+      lines += `<line class="${isDual ? 'pipe-dual' : 'pipe-flow'}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isDual ? '#fbbf24' : '#7dd3fc'}" stroke-width="${isDual ? 2.6 : 2.1}" stroke-linecap="round" stroke-opacity="0.95"/>`;
+      lines += `<circle r="${isDual ? 3.2 : 2.5}" fill="${isDual ? '#fef08a' : '#e0f2fe'}">
+        <animate attributeName="cx" values="${x1};${x2};${x1}" dur="${isDual ? '1.2s' : '1.9s'}" repeatCount="indefinite"/>
+        <animate attributeName="cy" values="${y1};${y2};${y1}" dur="${isDual ? '1.2s' : '1.9s'}" repeatCount="indefinite"/>
+      </circle>`;
+    });
+  }
+  layer.innerHTML = lines;
+}
+
+function renderCostChips(cost) {
+  return `<div class="cost-list">` + Object.entries(cost).map(([k, v]) => {
+    const ok = (state.res[k] || 0) >= v - 1e-6;
+    return `<span class="cost-chip ${ok ? 'cost-ok' : 'cost-no'}">${RESOURCES[k].short}: ${v}</span>`;
+  }).join("") + `</div>`;
+}
+
+function formatIO(obj) {
+  const entries = Object.entries(obj);
+  if (!entries.length) return "Không cần";
+  return entries.map(([k, v]) => `${v}/s ${RESOURCES[k].short}`).join(" + ");
+}
+
+function renderWorkshop() {
+  const main = document.getElementById("main-view");
+  const z = ui.zone;
+  let html = `
+    <div class="sub-tabs">
+      ${ZONE_NAMES.map((n, i) => { const cnt = state.grids[i].filter(Boolean).length; return `<button class="sub-tab ${z === i ? 'active' : ''}" data-zone="${i}">${n}${cnt ? ` (${cnt})` : ''}</button>`; }).join("")}
+    </div>
+  `;
+
+  const npc = getNPCContextLine();
+  html += `<div class="npc-bar">
+    <div class="npc-avatar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
+        <polygon points="12,2 21,7 21,17 12,22 3,17 3,7"></polygon>
+        <circle cx="12" cy="11" r="2.5" fill="#f59e0b" stroke="none"></circle>
+        <path d="M8 17c1-2 7-2 8 0" stroke="#7dd3fc"></path>
+      </svg>
+    </div>
+    <div class="npc-text-wrap">
+      <div class="npc-name">${npc.speaker}</div>
+      <div class="npc-msg">${npc.text}</div>
+    </div>
+    <button class="npc-btn" id="btn-npc-ai">Phân tích</button>
+  </div>`;
+
+  const q = getActiveQuest();
+  if (q) {
+    const qDone = q.check(state);
+    const rewTxt = Object.entries(q.reward).map(([k,v]) => `+${v} ${RESOURCES[k].short}`).join(", ");
+    html += `<div class="quest-bar">
+      <div class="quest-info">
+        <div class="quest-title">Mục tiêu: ${q.title}</div>
+        <div class="quest-desc">${q.desc} (${rewTxt})</div>
+      </div>
+      <button class="quest-btn" id="btn-claim-quest" ${qDone ? '' : 'disabled'}>${qDone ? 'Nhận' : 'Đang làm'}</button>
+    </div>`;
+  }
+
+  if (ui.movingFrom) {
+    const srcM = state.grids[ui.movingFrom.zone][ui.movingFrom.idx];
+    html += `<div class="place-banner" style="border-color:#22d3ee;color:#7dd3fc;background:rgba(34,211,238,0.1);">
+      <span>Chạm ô trống để chuyển hoặc ô khác để đổi chỗ <strong>${srcM ? MACHINES[srcM.id].short : ''}</strong></span>
+      <button class="btn-cancel" id="cancel-move">Hủy</button>
+    </div>`;
+  }
+
+  if (ui.placingMachineId) {
+    const pm = MACHINES[ui.placingMachineId];
+    html += `<div class="place-banner">
+      <span>Chạm ô trống để đặt <strong>${pm.name}</strong></span>
+      <button class="btn-cancel" id="cancel-place">Hủy</button>
+    </div>`;
+  }
+
+  html += `<div class="grid-wrap zone-${z}">
+    <div class="ambient-sparks">
+      <span class="amb-dot" style="left:12%;animation-duration:6.5s;animation-delay:0s;"></span>
+      <span class="amb-dot" style="left:28%;animation-duration:8.2s;animation-delay:1.8s;"></span>
+      <span class="amb-dot" style="left:49%;animation-duration:5.8s;animation-delay:0.7s;"></span>
+      <span class="amb-dot" style="left:71%;animation-duration:7.4s;animation-delay:2.6s;"></span>
+      <span class="amb-dot" style="left:87%;animation-duration:6.9s;animation-delay:1.1s;"></span>
+    </div>
+    <div class="grid-meta">
+      <span>Lưới 4x4 — ${ZONE_NAMES[z]} (${state.grids[z].filter(Boolean).length}/16)</span>
+      <button class="bn-btn ${ui.stalled.flat().filter(Boolean).length ? '' : 'ok'}" id="btn-bn">
+        ${ui.stalled.flat().filter(Boolean).length ? `Nút thắt: ${ui.stalled.flat().filter(Boolean).length}` : 'Ổn định'}
+      </button>
+    </div>
+    <div class="grid-board" id="grid-board">
+      <svg class="pipe-layer" id="pipe-layer"></svg>
+  `;
+
+  for (let i = 0; i < 16; i++) {
+    const cell = state.grids[z][i];
+    const isSel = ui.selectedCell === i;
+    const isStall = ui.stalled[z][i];
+    if (!cell) {
+      html += `<div class="cell ${ui.placingMachineId ? 'place-target' : ''} ${isSel ? 'selected' : ''}" data-idx="${i}">
+        <svg class="cell-empty-plus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M8 2v12M2 8h12"/>
+        </svg>
+      </div>`;
+    } else {
+      const def = MACHINES[cell.id];
+      const isMoveSrc = ui.movingFrom && ui.movingFrom.zone === z && ui.movingFrom.idx === i;
+      const isEv = ui.eventCell && ui.eventCell.zone === z && ui.eventCell.idx === i;
+      const isBoosted = cell.boostUntil && cell.boostUntil > Date.now();
+      html += `<div class="cell occupied ${isSel ? 'selected' : ''} ${isStall ? 'stalled' : ''} ${isMoveSrc ? 'move-src' : ''} ${isBoosted ? 'event-rich' : ''}" data-idx="${i}">
+        ${isEv ? `<span class="event-chip ${ui.eventCell.type === 'surge' ? 'surge' : ''}">${ui.eventCell.type === 'surge' ? 'Tụ Áp' : 'Quặng x2.5'}</span>` : `<span class="cell-tier-tag">B${def.tier}</span>`}
+        <span class="cell-lv-tag">C${cell.lv || 1}</span>
+        ${cell.modId ? `<span class="cell-mod-dot"></span>` : ""}
+        <div class="${getAnimClass(def.shape)}" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">${getMachineSVG(def.shape, !isStall)}</div>
+        <div class="cell-name">${def.short}</div>
+        <div class="cell-status-bar">
+          <div class="cell-status-fill" id="pbar-${i}" style="width:${Math.round(cell.progress * 100)}%; background:${isStall ? '#ef4444' : '#10b981'}"></div>
+        </div>
+      </div>`;
+    }
+  }
+  html += `</div></div>`;
+
+  // Inspector Card
+  const sel = state.grids[z][ui.selectedCell];
+  if (sel) {
+    const def = MACHINES[sel.id];
+    const info = computeCellMultiplier(z, ui.selectedCell);
+    const mod = sel.modId ? getModById(sel.modId) : null;
+    const isStall = ui.stalled[z][ui.selectedCell];
+    html += `<div class="card">
+      <div class="card-head">
+        <div class="card-title">${def.name}</div>
+        <span class="badge badge-t${def.tier}">Bậc ${def.tier}</span>
+      </div>
+      <div class="io-line">Đầu vào: <strong>${formatIO(def.inputs)}</strong></div>
+      <div class="io-line">Đầu ra: <strong>${formatIO(def.outputs)}</strong></div>
+      <div class="stat-row">
+        <div class="stat-mini">Cấp: <span>Lv.${info.lv}</span></div>
+        <div class="stat-mini">Hiệu suất: <span>x${info.mult.toFixed(2)}</span></div>
+        <div class="stat-mini">Cộng hưởng: <span>+${Math.round(info.synergyBonus * 100)}%</span></div>
+        <div class="stat-mini">Trạng thái: <span style="color:${isStall ? '#ef4444' : '#10b981'}">${isStall ? 'Thiếu NL' : 'Đang chạy'}</span></div>
+      </div>
+      ${isStall ? `<div class="io-line" style="color:#fca5a5;margin-top:4px;">Thiếu đầu vào: <strong>${Object.entries(def.inputs).filter(([ik,iv]) => (state.res[ik]||0) < iv).map(([ik]) => RESOURCES[ik].name).join(", ") || "Cần tích thêm"}</strong></div>` : ""}
+      ${mod ? `<div class="io-line" style="margin-top:5px;color:#38bdf8;">Mô-đun: <strong>${mod.name}</strong> (+${Math.round(mod.speedBonus * 100)}% tốc, +${Math.round(mod.resonanceBonus * 100)}%/ống)</div>` : ""}
+      <div style="margin-top:5px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+          <span style="font-size:9.5px;color:var(--muted);">Nâng cấp (+${getBulkLevelUp(def, info.lv, ui.buyMode).levels} cấp):</span>
+          <div class="buymode-row">
+            ${[1, 5, "max"].map(m => `<button class="bm-btn ${ui.buyMode === m ? 'active' : ''}" data-bm="${m}">${m === 'max' ? 'MAX' : 'x' + m}</button>`).join("")}
+          </div>
+        </div>
+        ${renderCostChips(getBulkLevelUp(def, info.lv, ui.buyMode).cost)}
+      </div>
+      <div class="btn-row-4">
+        <button class="btn btn-primary" id="btn-lvup" ${getBulkLevelUp(def, info.lv, ui.buyMode).canAfford ? '' : 'disabled'}>+${getBulkLevelUp(def, info.lv, ui.buyMode).levels} Cấp</button>
+        <button class="btn btn-cyan" id="btn-pulse">Xung</button>
+        <button class="btn" id="btn-move">Chuyển</button>
+        <button class="btn" id="btn-equip">${mod ? 'Đổi MĐ' : 'Mô-đun'}</button>
+        <button class="btn btn-danger" id="btn-remove">Tháo</button>
+      </div>
+    </div>`;
+  } else {
+    html += `<div class="card">
+      <div class="card-title" style="margin-bottom:4px;">Ô trống #${ui.selectedCell + 1}</div>
+      <div class="hint-text">Chạm tab Chế Tạo để xây máy mới hoặc chọn một máy trên lưới để kích hoạt xung quá tải và gắn mô-đun hợp kim.</div>
+    </div>`;
+  }
+
+  main.innerHTML = html;
+
+  // Bind workshop events
+  main.querySelectorAll("[data-zone]").forEach(b => {
+    b.addEventListener("click", () => {
+      sfx.click();
+      ui.zone = Number(b.dataset.zone);
+      ui.selectedCell = 0;
+      renderMain();
+    });
+  });
+
+  const cancelBtn = document.getElementById("cancel-place");
+  if (cancelBtn) cancelBtn.addEventListener("click", () => {
+    ui.placingMachineId = null;
+    renderMain();
+  });
+
+  main.querySelectorAll(".cell").forEach(el => {
+    el.addEventListener("click", () => {
+      const idx = Number(el.dataset.idx);
+      if (ui.eventCell && ui.eventCell.zone === ui.zone && ui.eventCell.idx === idx && state.grids[ui.zone][idx]) {
+        const c = state.grids[ui.zone][idx];
+        const def = MACHINES[c.id];
+        if (ui.eventCell.type === "rich") {
+          c.boostUntil = Date.now() + 30000;
+          sfx.craft();
+          toast(`${def.short}: Mạch Quặng Giàu x2.5 trong 30 giây!`);
+        } else {
+          Object.entries(def.outputs).forEach(([ok, ov]) => { state.res[ok] = (state.res[ok] || 0) + ov * 18; });
+          sfx.pulse();
+          toast(`Xả Tụ Áp! Nhận thưởng lớn từ ${def.short}`);
+        }
+        ui.eventCell = null;
+        ui.eventCooldown = 20;
+        saveGame();
+        renderMain();
+        return;
+      }
+      if (ui.movingFrom) {
+        if (ui.movingFrom.zone === ui.zone && ui.movingFrom.idx === idx) {
+          ui.movingFrom = null;
+          renderMain();
+          return;
+        }
+        const tmp = state.grids[ui.zone][idx];
+        state.grids[ui.zone][idx] = state.grids[ui.movingFrom.zone][ui.movingFrom.idx];
+        state.grids[ui.movingFrom.zone][ui.movingFrom.idx] = tmp;
+        ui.movingFrom = null;
+        ui.selectedCell = idx;
+        sfx.place();
+        toast("Đã chuyển vị trí máy miễn phí");
+        saveGame();
+        renderMain();
+        return;
+      }
+      if (ui.placingMachineId) {
+        if (state.grids[ui.zone][idx]) {
+          sfx.err();
+          toast("Ô này đã có máy, hãy chọn ô trống");
+          return;
+        }
+        const def = MACHINES[ui.placingMachineId];
+        if (!canAfford(def.cost)) {
+          sfx.err();
+          toast("Không đủ tài nguyên để xây máy");
+          ui.placingMachineId = null;
+          renderMain();
+          return;
+        }
+        spendCost(def.cost);
+        state.grids[ui.zone][idx] = { id: def.id, modId: null, heat: 0, progress: 0, lv: 1 };
+        ui.selectedCell = idx;
+        ui.placingMachineId = null;
+        sfx.place();
+        toast(`Đã lắp đặt ${def.name}`, "ok");
+        saveGame();
+        renderMain();
+        const placedEl = document.querySelector(`.cell[data-idx="${idx}"]`);
+        if (placedEl) placedEl.classList.add("place-slam");
+        spawnCellFX(idx, "LẮP XONG", "cyan");
+        return;
+      }
+      if (ui.selectedCell === idx && state.grids[ui.zone][idx]) {
+        pulseCell(ui.zone, idx);
+      } else {
+        sfx.click();
+        ui.selectedCell = idx;
+        renderMain();
+      }
+    });
+  });
+
+  const claimBtn = document.getElementById("btn-claim-quest");
+  if (claimBtn) claimBtn.addEventListener("click", () => {
+    const q = getActiveQuest();
+    if (!q || !q.check(state)) return;
+    if (!state.claimedQuests) state.claimedQuests = {};
+      if (!state.discoveredFusions) state.discoveredFusions = {};
+      if (!state.autoFusions) state.autoFusions = {};
+      if (!state.geoTree) state.geoTree = { mine: 0, fusion: 0, auto: 0 };
+      if (!Array.isArray(state.relics)) state.relics = [];
+      if (!Array.isArray(state.equippedRelics)) state.equippedRelics = [null, null, null];
+    state.claimedQuests[q.id] = true;
+    Object.entries(q.reward).forEach(([k, v]) => state.res[k] = (state.res[k] || 0) + v);
+    sfx.craft();
+    toast(`Hoàn thành: ${q.title}`);
+    saveGame();
+    renderMain();
+  });
+
+  const npcAiBtn = document.getElementById("btn-npc-ai");
+  if (npcAiBtn) npcAiBtn.addEventListener("click", openAIModal);
+
+  const bnBtn = document.getElementById("btn-bn");
+  if (bnBtn) bnBtn.addEventListener("click", openBottleneckModal);
+
+  const cancelMove = document.getElementById("cancel-move");
+  if (cancelMove) cancelMove.addEventListener("click", () => { ui.movingFrom = null; renderMain(); });
+
+  const moveBtn = document.getElementById("btn-move");
+  if (moveBtn) moveBtn.addEventListener("click", () => {
+    if (!state.grids[ui.zone][ui.selectedCell]) return;
+    sfx.click();
+    ui.movingFrom = { zone: ui.zone, idx: ui.selectedCell };
+    renderMain();
+  });
+
+  main.querySelectorAll("[data-bm]").forEach(b => {
+    b.addEventListener("click", () => {
+      sfx.click();
+      ui.buyMode = b.dataset.bm === "max" ? "max" : Number(b.dataset.bm);
+      renderMain();
+    });
+  });
+
+  const lvBtn = document.getElementById("btn-lvup");
+  if (lvBtn) lvBtn.addEventListener("click", () => {
+    const c = state.grids[ui.zone][ui.selectedCell];
+    if (!c) return;
+    const def = MACHINES[c.id];
+    const lv = c.lv || 1;
+    const bulk = getBulkLevelUp(def, lv, ui.buyMode);
+    if (!bulk.canAfford) { sfx.err(); toast("Chưa đủ tài nguyên nâng cấp"); return; }
+    spendCost(bulk.cost);
+    c.lv = lv + bulk.levels;
+    sfx.craft();
+    toast(`Đã nâng ${def.short} lên Lv.${c.lv}`, "ok");
+    try { if (navigator.vibrate) navigator.vibrate(14); } catch (e) {}
+    saveGame();
+    renderMain();
+    spawnCellFX(ui.selectedCell, `+${bulk.levels} LV!`);
+  });
+
+  const pulseBtn = document.getElementById("btn-pulse");
+  if (pulseBtn) pulseBtn.addEventListener("click", () => pulseCell(ui.zone, ui.selectedCell));
+
+  const equipBtn = document.getElementById("btn-equip");
+  if (equipBtn) equipBtn.addEventListener("click", () => openEquipModal(ui.zone, ui.selectedCell));
+
+  const remBtn = document.getElementById("btn-remove");
+  if (remBtn) remBtn.addEventListener("click", () => {
+    const c = state.grids[ui.zone][ui.selectedCell];
+    if (!c) return;
+    const def = MACHINES[c.id];
+    refundCost(def.cost, 0.8);
+    if (c.modId) c.modId = null;
+    state.grids[ui.zone][ui.selectedCell] = null;
+    sfx.click();
+    toast(`Đã tháo ${def.name}, hoàn 80% nguyên liệu`);
+    saveGame();
+    renderMain();
+  });
+
+  requestAnimationFrame(drawPipesSVG);
+}
+
+function renderCraft() {
+  const main = document.getElementById("main-view");
+  let html = `
+    <div class="sub-tabs">
+      <button class="sub-tab ${ui.craftSub === 'build' ? 'active' : ''}" data-csub="build">Xây (39)</button>
+      <button class="sub-tab ${ui.craftSub === 'fusion' ? 'active' : ''}" data-csub="fusion">Kết Hợp</button>
+      <button class="sub-tab ${ui.craftSub === 'alloy' ? 'active' : ''}" data-csub="alloy">Hợp Kim</button>
+      <button class="sub-tab ${ui.craftSub === 'mods' ? 'active' : ''}" data-csub="mods">MĐ (${state.mods.length})</button>
+    </div>
+  `;
+
+  if (ui.craftSub === "build") {
+    html += `<div class="filter-row">
+      <button class="filter-pill ${ui.tierFilter === 'all' ? 'active' : ''}" data-tf="all">Tất cả (39)</button>
+      <button class="filter-pill ${ui.tierFilter === '01' ? 'active' : ''}" data-tf="01">Bậc 0–1</button>
+      <button class="filter-pill ${ui.tierFilter === '23' ? 'active' : ''}" data-tf="23">Bậc 2–3</button>
+      <button class="filter-pill ${ui.tierFilter === '45' ? 'active' : ''}" data-tf="45">Bậc 4–5</button>
+      <button class="filter-pill ${ui.tierFilter === 'ready' ? 'active' : ''}" data-tf="ready">Đủ đồ</button>
+    </div>`;
+    const tierRanges = ui.tierFilter === "01" ? [0,1] : ui.tierFilter === "23" ? [2,3] : ui.tierFilter === "45" ? [4,5] : [0,1,2,3,4,5];
+    const tierTitles = ["Bậc 0 — Khai phá thô", "Bậc 1 — Luyện kim & Hơi nước", "Bậc 2 — Cơ khí & Hóa chất", "Bậc 3 — Điện từ & Tự động", "Bậc 4 — Titan & Lõi Địa Tâm", "Bậc 5 — Plasma & Lượng Tử"];
+    for (const t of tierRanges) {
+      const list = Object.values(MACHINES).filter(m => m.tier === t && (ui.tierFilter !== 'ready' || canAfford(m.cost)));
+      if (!list.length) continue;
+      html += `<div class="tier-heading"><span>${tierTitles[t]}</span><span>${ZONE_NAMES[list[0].zone]}</span></div>`;
+      html += `<div class="machine-list">`;
+      list.forEach(m => {
+        const unlocked = isMachineUnlocked(m);
+        const afford = canAfford(m.cost);
+        html += `<div class="machine-item ${unlocked ? '' : 'locked'}">
+          <div class="m-icon-box">${getMachineSVG(m.shape, unlocked)}</div>
+          <div class="m-body">
+            <div class="m-top">
+              <span class="m-name">${m.name}</span>
+              <span class="badge badge-t${m.tier}">B${m.tier}</span>
+            </div>
+            <div class="m-desc">${m.desc}<br/><strong>Vào:</strong> ${formatIO(m.inputs)} | <strong>Ra:</strong> ${formatIO(m.outputs)}</div>
+            ${renderCostChips(m.cost)}
+            <div class="btn-row" style="margin-top:4px;">
+              <button class="btn ${afford ? 'btn-primary' : ''}" data-build="${m.id}" ${afford ? '' : 'disabled'}>Đặt vào ${ZONE_NAMES[m.zone]}</button>
+            </div>
+          </div>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+  } else if (ui.craftSub === "fusion") {
+    const rA = RESOURCES[ui.fuseA];
+    const rB = RESOURCES[ui.fuseB];
+    const match = FUSION_RECIPES.find(r => (r.a === ui.fuseA && r.b === ui.fuseB) || (r.a === ui.fuseB && r.b === ui.fuseA));
+    const canFuse = match && (state.res[match.a] || 0) >= match.costA && (state.res[match.b] || 0) >= match.costB;
+    const discCount = Object.keys(state.discoveredFusions || {}).length;
+
+    html += `<div class="card">
+      <div class="card-head">
+        <div class="card-title">Xưởng Kết Hợp (2 → 1)</div>
+        <span class="badge badge-t4">Đã mở ${discCount}/${FUSION_RECIPES.length}</span>
+      </div>
+      <div class="hint-text">Chọn 2 tài nguyên để phản ứng tạo vật phẩm hiếm. Công thức tìm được sẽ ghi vào sổ bên dưới.</div>
+      <div class="fusion-bench">
+        <div class="fusion-slot ${ui.fusePicking === 'a' ? 'filled' : ''}" id="fslot-a">
+          <span class="fusion-slot-label">Ô A (Chạm đổi)</span>
+          <span class="fusion-slot-val" style="color:${rA.color}">${rA.short} (${fmt(state.res[ui.fuseA] || 0)})</span>
+        </div>
+        <span class="fusion-op">+</span>
+        <div class="fusion-slot ${ui.fusePicking === 'b' ? 'filled' : ''}" id="fslot-b">
+          <span class="fusion-slot-label">Ô B (Chạm đổi)</span>
+          <span class="fusion-slot-val" style="color:${rB.color}">${rB.short} (${fmt(state.res[ui.fuseB] || 0)})</span>
+        </div>
+      </div>
+      <div class="io-line" style="text-align:center;margin-bottom:6px;">
+        ${match
+          ? `Kết quả: <strong style="color:#10b981;">+${match.qty} ${RESOURCES[match.out].name}</strong> (${match.costA} ${RESOURCES[match.a].short} + ${match.costB} ${RESOURCES[match.b].short})`
+          : `Chưa có phản ứng giữa <strong>${rA.short}</strong> và <strong>${rB.short}</strong>. Thử cặp khác!`}
+      </div>
+      <button class="btn btn-primary" id="btn-do-fuse" style="width:100%;" ${canFuse ? '' : 'disabled'}>${match ? (canFuse ? 'Kết Hợp Ngay' : 'Thiếu Tài Nguyên') : 'Không Tương Thích'}</button>
+      <div style="font-size:9.5px;color:var(--muted);margin-top:9px;">Đang chọn cho <strong>${ui.fusePicking === 'a' ? 'Ô A' : 'Ô B'}</strong>:</div>
+      <div class="fusion-grid">
+        ${Object.entries(RESOURCES).map(([k, r]) => {
+          const curPick = ui.fusePicking === 'a' ? ui.fuseA : ui.fuseB;
+          return `<button class="fusion-pick ${curPick === k ? 'active' : ''}" data-fpick="${k}">${r.short}</button>`;
+        }).join("")}
+      </div>
+    </div>`;
+
+    html += `<div class="tier-heading"><span>Sổ Công Thức Kết Hợp</span><span>${discCount}/${FUSION_RECIPES.length}</span></div>`;
+    html += `<div class="machine-list">`;
+    FUSION_RECIPES.forEach(r => {
+      const found = !!(state.discoveredFusions || {})[r.id];
+      const isAuto = !!(state.autoFusions || {})[r.id];
+      html += `<div class="recipe-item ${found ? 'found' : ''}" data-quickfuse="${r.id}" style="cursor:pointer;">
+        <span>${RESOURCES[r.a].short} + ${RESOURCES[r.b].short} → <strong>${found ? RESOURCES[r.out].name : '???'}</strong></span>
+        ${found
+          ? `<button class="auto-pill ${isAuto ? 'on' : ''}" data-autofuse="${r.id}">${isAuto ? 'Tự động: BẬT' : 'Tự động: TẮT'}</button>`
+          : `<span class="badge badge-t0">Thử</span>`}
+      </div>`;
+    });
+    html += `</div>`;
+  } else if (ui.craftSub === "alloy") {
+    const prev = getAlloyPreview();
+    const cost = getModCraftCost();
+    const afford = canAfford(cost);
+    html += `<div class="card">
+      <div class="card-head">
+        <div class="card-title">Bàn Pha Hợp Kim</div>
+        <span class="badge badge-t2">Kế thừa thuộc tính</span>
+      </div>
+      <div class="hint-text" style="margin-bottom:8px;">Kéo tỷ lệ 4 kim loại để định hình 2 thuộc tính mạnh nhất cho mô-đun, sau đó gắn vào bất kỳ máy nào trên lưới.</div>
+      <div class="sub-tabs" style="margin-bottom:10px;">
+        ${Object.entries(MOD_TYPES).map(([k, v]) => `<button class="sub-tab ${ui.modType === k ? 'active' : ''}" data-mtype="${k}">${v.name}</button>`).join("")}
+      </div>
+      ${[
+        ["copper", "Đồng đỏ (Dẫn truyền / Tốc độ)", "#f59e0b"],
+        ["iron",   "Sắt đúc (Bền nhiệt / Ổn định)",  "#cbd5e1"],
+        ["quartz", "Thạch anh (Cộng hưởng ống nối)","#67e8f9"],
+        ["amber",  "Hồ phách (Lưu áp / Tăng xung)", "#f97316"]
+      ].map(([k, label, col]) => `
+        <div class="slider-group">
+          <div class="slider-head"><span style="color:${col};font-weight:600;">${label}</span><span>${ui.alloy[k]}%</span></div>
+          <input type="range" min="0" max="100" step="5" value="${ui.alloy[k]}" data-alloy="${k}" />
+        </div>
+      `).join("")}
+      <div class="trait-box">
+        <div class="trait-pill"><strong>${prev.traits[0].key}</strong>${prev.traits[0].desc}</div>
+        <div class="trait-pill"><strong>${prev.traits[1].key}</strong>${prev.traits[1].desc}</div>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">Chi phí đúc:</div>
+      ${renderCostChips(cost)}
+      <button class="btn btn-primary" id="btn-craft-mod" style="width:100%;" ${afford ? '' : 'disabled'}>Đúc ${MOD_TYPES[ui.modType].name}</button>
+    </div>`;
+  } else {
+    if (!state.mods.length) {
+      html += `<div class="card"><div class="hint-text">Chưa có linh kiện nào. Hãy vào mục <strong>Đúc Hợp Kim</strong> để chế tạo mô-đun đầu tiên.</div></div>`;
+    } else {
+      html += `<div class="machine-list">`;
+      state.mods.forEach(mod => {
+        const equipped = state.grids.flat().some(c => c && c.modId === mod.id);
+        html += `<div class="card">
+          <div class="card-head">
+            <div class="card-title">${mod.name}</div>
+            <span class="badge ${equipped ? 'badge-t4' : 'badge-t1'}">${equipped ? 'Đang gắn' : 'Trong kho'}</span>
+          </div>
+          <div class="io-line">Thuộc tính: <strong>${mod.trait1} + ${mod.trait2}</strong></div>
+          <div class="stat-row">
+            <div class="stat-mini">Tốc độ: <span>+${Math.round(mod.speedBonus * 100)}%</span></div>
+            <div class="stat-mini">Cộng hưởng: <span>+${Math.round(mod.resonanceBonus * 100)}%/ống</span></div>
+            <div class="stat-mini">Xung: <span>+${Math.round(mod.storageBonus * 100)}%</span></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-danger" data-salvage="${mod.id}" ${equipped ? 'disabled' : ''}>Tháo rã (80%)</button>
+          </div>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+  }
+
+  main.innerHTML = html;
+
+  main.querySelectorAll("[data-csub]").forEach(b => {
+    b.addEventListener("click", () => {
+      sfx.click();
+      ui.craftSub = b.dataset.csub;
+      renderMain();
+    });
+  });
+
+  main.querySelectorAll("[data-tf]").forEach(b => {
+    b.addEventListener("click", () => {
+      sfx.click();
+      ui.tierFilter = b.dataset.tf;
+      renderMain();
+    });
+  });
+
+  main.querySelectorAll("[data-build]").forEach(b => {
+    b.addEventListener("click", () => {
+      const m = MACHINES[b.dataset.build];
+      if (!canAfford(m.cost)) { sfx.err(); toast("Chưa đủ nguyên liệu"); return; }
+      sfx.click();
+      ui.zone = m.zone;
+      ui.placingMachineId = m.id;
+      ui.tab = "workshop";
+      updateNavActive();
+      renderMain();
+    });
+  });
+
+  main.querySelectorAll("[data-mtype]").forEach(b => {
+    b.addEventListener("click", () => {
+      sfx.click();
+      ui.modType = b.dataset.mtype;
+      renderMain();
+    });
+  });
+
+  main.querySelectorAll("[data-alloy]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      ui.alloy[inp.dataset.alloy] = Number(inp.value);
+      renderMain();
+    });
+  });
+
+  const craftBtn = document.getElementById("btn-craft-mod");
+  if (craftBtn) craftBtn.addEventListener("click", craftMod);
+
+  const slA = document.getElementById("fslot-a");
+  if (slA) slA.addEventListener("click", () => { sfx.click(); ui.fusePicking = "a"; renderMain(); });
+  const slB = document.getElementById("fslot-b");
+  if (slB) slB.addEventListener("click", () => { sfx.click(); ui.fusePicking = "b"; renderMain(); });
+
+  main.querySelectorAll("[data-fpick]").forEach(b => {
+    b.addEventListener("click", () => {
+      sfx.click();
+      if (ui.fusePicking === "a") ui.fuseA = b.dataset.fpick;
+      else ui.fuseB = b.dataset.fpick;
+      renderMain();
+    });
+  });
+
+  main.querySelectorAll("[data-autofuse]").forEach(btn => {
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const id = btn.dataset.autofuse;
+      if (!state.autoFusions) state.autoFusions = {};
+      state.autoFusions[id] = !state.autoFusions[id];
+      sfx.click();
+      toast(state.autoFusions[id] ? "Đã bật tự động kết hợp mỗi 2 giây" : "Đã tắt tự động kết hợp");
+      saveGame();
+      renderMain();
+    });
+  });
+
+  main.querySelectorAll("[data-quickfuse]").forEach(el => {
+    el.addEventListener("click", () => {
+      const r = FUSION_RECIPES.find(x => x.id === el.dataset.quickfuse);
+      if (!r) return;
+      sfx.click();
+      ui.fuseA = r.a;
+      ui.fuseB = r.b;
+      renderMain();
+    });
+  });
+
+  const doFuseBtn = document.getElementById("btn-do-fuse");
+  if (doFuseBtn) doFuseBtn.addEventListener("click", () => {
+    const match = FUSION_RECIPES.find(r => (r.a === ui.fuseA && r.b === ui.fuseB) || (r.a === ui.fuseB && r.b === ui.fuseA));
+    if (!match) return;
+    if ((state.res[match.a] || 0) < match.costA || (state.res[match.b] || 0) < match.costB) {
+      sfx.err();
+      toast("Chưa đủ nguyên liệu kết hợp");
+      return;
+    }
+    state.res[match.a] -= match.costA;
+    state.res[match.b] -= match.costB;
+    state.res[match.out] = (state.res[match.out] || 0) + match.qty;
+    if (!state.discoveredFusions) state.discoveredFusions = {};
+      if (!state.autoFusions) state.autoFusions = {};
+      if (!state.geoTree) state.geoTree = { mine: 0, fusion: 0, auto: 0 };
+      if (!Array.isArray(state.relics)) state.relics = [];
+      if (!Array.isArray(state.equippedRelics)) state.equippedRelics = [null, null, null];
+    const first = !state.discoveredFusions[match.id];
+    state.discoveredFusions[match.id] = true;
+    sfx.craft();
+    toast(first ? `Khám phá mới: ${RESOURCES[match.out].name}!` : `+${match.qty} ${RESOURCES[match.out].name}`);
+    saveGame();
+    renderMain();
+  });
+
+  main.querySelectorAll("[data-salvage]").forEach(b => {
+    b.addEventListener("click", () => {
+      const id = Number(b.dataset.salvage);
+      const idx = state.mods.findIndex(m => m.id === id);
+      if (idx === -1) return;
+      refundCost(state.mods[idx].cost, 0.8);
+      state.mods.splice(idx, 1);
+      sfx.click();
+      toast("Đã tháo rã linh kiện, hoàn 80% nguyên liệu");
+      saveGame();
+      renderMain();
+    });
+  });
+}
+
+function renderChain() {
+  const main = document.getElementById("main-view");
+  let html = `
+    <div class="sub-tabs">
+      <button class="sub-tab ${ui.chainSub === 'flow' ? 'active' : ''}" data-hsub="flow">Sơ Đồ Phụ Thuộc</button>
+      <button class="sub-tab ${ui.chainSub === 'res' ? 'active' : ''}" data-hsub="res">Tất Cả Tài Nguyên</button>
+    </div>
+  `;
+
+  if (ui.chainSub === "flow") {
+    const placedSet = new Set(state.grids.flat().filter(Boolean).map(c => c.id));
+    for (let t = 0; t <= 5; t++) {
+      const list = Object.values(MACHINES).filter(m => m.tier === t);
+      html += `<div class="chain-tier">
+        <div class="card-head" style="margin-bottom:4px;">
+          <span class="card-title">Bậc ${t}</span>
+          <span class="badge badge-t${t}">${list.filter(m => placedSet.has(m.id)).length}/${list.length} máy</span>
+        </div>
+        <div class="chain-nodes">
+          ${list.map(m => {
+            const onGrid = placedSet.has(m.id);
+            const unl = isMachineUnlocked(m);
+            return `<div class="chain-node ${onGrid ? 'active' : unl ? 'unlocked' : ''}">${m.short}</div>`;
+          }).join("")}
+        </div>
+      </div>`;
+    }
+    html += `<div class="card"><div class="hint-text">Màu xanh lá: đang hoạt động trên lưới. Màu vàng: đã mở điều kiện xây dựng. Màu xám: cần tài nguyên bậc trước.</div></div>`;
+  } else {
+    html += `<div class="res-grid">`;
+    Object.entries(RESOURCES).forEach(([k, r]) => {
+      const val = state.res[k] || 0;
+      const rate = ui.rates[k] || 0;
+      const cls = rate > 0.01 ? "rate-pos" : rate < -0.01 ? "rate-neg" : "rate-zero";
+      html += `<div class="res-card">
+        <div class="res-card-top">
+          <div class="res-card-name"><span class="res-dot" style="background:${r.color};color:${r.color}"></span>${r.name}</div>
+          <span class="badge badge-t${r.tier}">B${r.tier}</span>
+        </div>
+        <div class="res-card-val">${fmt(val)}</div>
+        <div class="res-card-sub ${cls}">${fmtRate(rate)}</div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  main.innerHTML = html;
+  main.querySelectorAll("[data-hsub]").forEach(b => {
+    b.addEventListener("click", () => {
+      sfx.click();
+      ui.chainSub = b.dataset.hsub;
+      renderMain();
+    });
+  });
+}
+
+function renderSystem() {
+  const main = document.getElementById("main-view");
+  let html = `
+    <div class="sub-tabs">
+      <button class="sub-tab ${ui.sysSub === 'research' ? 'active' : ''}" data-ssub="research">N.Cứu</button>
+      <button class="sub-tab ${ui.sysSub === 'descend' ? 'active' : ''}" data-ssub="descend">Hạ Tầng</button>
+      <button class="sub-tab ${ui.sysSub === 'ach' ? 'active' : ''}" data-ssub="ach">Thành Tựu</button>
+      <button class="sub-tab ${ui.sysSub === 'save' ? 'active' : ''}" data-ssub="save">Lưu Trữ</button>
+    </div>
+  `;
+
+  if (ui.sysSub === "research") {
+    html += `<div class="machine-list">`;
+    UPGRADES.forEach(u => {
+      const owned = !!state.upgrades[u.id];
+      const afford = canAfford(u.cost);
+      html += `<div class="card">
+        <div class="card-head">
+          <div class="card-title">${u.name}</div>
+          <span class="badge ${owned ? 'badge-t4' : 'badge-t1'}">${owned ? 'Đã mở' : 'Khóa'}</span>
+        </div>
+        <div class="hint-text" style="margin-bottom:6px;">${u.desc}</div>
+        ${owned ? '' : renderCostChips(u.cost) + `<button class="btn btn-primary" data-upg="${u.id}" style="width:100%;" ${afford ? '' : 'disabled'}>Nghiên cứu</button>`}
+      </div>`;
+    });
+    html += `</div>`;
+  } else if (ui.sysSub === "descend") {
+    const tierInfo = DEPTH_TIERS[Math.min(state.depthLevel, DEPTH_TIERS.length - 1)];
+    const cur = state.res.geothermal || 0;
+    const pct = Math.min(100, (cur / tierInfo.req) * 100);
+    const canDescend = cur >= tierInfo.req;
+    html += `<div class="card">
+      <div class="card-head">
+        <div class="card-title">${tierInfo.name}</div>
+        <span class="badge badge-t4">+${state.geoPoints * 10}% vĩnh viễn</span>
+      </div>
+      <div class="hint-text">Khoan xuyên tầng địa chất mới sẽ đặt lại lưới máy và tài nguyên cơ bản, nhưng giữ lại toàn bộ <strong>Mô-đun Hợp Kim</strong>, <strong>Nghiên cứu</strong> và cộng thêm <strong>Điểm Địa Tâm</strong> nhân sản lượng mãi mãi.</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="io-line">NL Địa Tâm: <strong>${fmt(cur)} / ${tierInfo.req}</strong></div>
+      <div class="io-line">Điểm nhận được: <strong>+${Math.max(1, Math.floor(cur / tierInfo.req * 5))} Địa Tâm</strong></div>
+      <button class="btn btn-primary" id="btn-descend" style="width:100%;margin-top:8px;" ${canDescend ? '' : 'disabled'}>Khoan Xuống Tầng Mới</button>
+    </div>
+    <div class="card">
+      <div class="card-head" style="margin-bottom:4px;">
+        <div class="card-title">Cây Kỹ Năng Địa Tâm</div>
+        <span class="badge badge-t1">Có ${state.geoPoints} điểm</span>
+      </div>
+      <div class="tree-grid">
+        ${GEO_TREE.map(n => {
+          const lv = (state.geoTree && state.geoTree[n.id]) || 0;
+          const cost = n.baseCost + lv;
+          return `<div class="tree-node ${lv > 0 ? 'active' : ''}" data-tree="${n.id}">
+            <div class="tree-node-title">${n.name} (${lv})</div>
+            <div class="tree-node-desc">${n.desc}</div>
+            <span class="badge ${state.geoPoints >= cost ? 'badge-t4' : 'badge-t0'}">${cost} đ</span>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head" style="margin-bottom:4px;">
+        <div class="card-title">Bản Vẽ Cổ (3 Khe)</div>
+        <button class="auto-pill" id="btn-forge-relic">Rèn (2 đ)</button>
+      </div>
+      <div class="relic-row">
+        ${[0,1,2].map(slot => {
+          const rid = (state.equippedRelics || [])[slot];
+          const rel = RELIC_POOL.find(r => r.id === rid);
+          return `<div class="relic-slot ${rel ? 'filled' : ''}" data-rslot="${slot}">
+            ${rel ? `<strong style="color:#c4b5fd;">${rel.name}</strong><span style="font-size:8.5px;color:var(--muted);margin-top:2px;">${rel.desc}</span>` : `<span style="color:var(--dim);">Khe #${slot+1} trống</span>`}
+          </div>`;
+        }).join("")}
+      </div>
+    </div>`;
+  } else if (ui.sysSub === "ach") {
+    const done = Object.keys(state.achievements || {}).length;
+    html += `<div class="card" style="margin-bottom:2px;">
+      <div class="card-head" style="margin-bottom:4px;">
+        <div class="card-title">Thành Tựu (${done}/${ACHIEVEMENTS.length})</div>
+        <span class="badge badge-t4">+${done * 5}% sản lượng</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${Math.round((done / ACHIEVEMENTS.length) * 100)}%"></div></div>
+      <div class="hint-text">Mỗi thành tựu mở khóa cộng thêm <strong>+5% sản lượng vĩnh viễn</strong> cho toàn trạm (giữ nguyên khi hạ tầng sâu).</div>
+    </div>`;
+    html += `<div class="machine-list">`;
+    ACHIEVEMENTS.forEach(a => {
+      const ok = !!(state.achievements || {})[a.id];
+      html += `<div class="ach-card ${ok ? 'unlocked' : ''}">
+        <div class="ach-badge">${getAchBadgeSVG(ok)}</div>
+        <div class="ach-body">
+          <div class="ach-title">${a.name}</div>
+          <div class="ach-desc">${a.desc}</div>
+        </div>
+        <span class="badge ${ok ? 'badge-t4' : 'badge-t0'}">${ok ? '+5%' : 'Khóa'}</span>
+      </div>`;
+    });
+    html += `</div>`;
+  } else {
+    html += `<div class="card">
+      <div class="card-title" style="margin-bottom:6px;">Quản lý dữ liệu cục bộ</div>
+      <div class="hint-text">Trò chơi tự lưu mỗi 5 giây và tự tính sản lượng offline (tối đa ${state.upgrades.quantum1 ? 12 : state.upgrades.offline1 ? 8 : 2} giờ).</div>
+      <div class="stat-row">
+        <div class="stat-mini">Âm thanh: <span>${state.sound ? 'Bật' : 'Tắt'}</span></div>
+        <div class="stat-mini">Tổng sản lượng: <span>${fmt(state.totalProduced)}</span></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-cyan" id="btn-export">Xuất Mã Lưu</button>
+        <button class="btn" id="btn-import">Nhập Mã Lưu</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btn-replay-intro">Xem Lời Mở Đầu</button>
+        <button class="btn btn-danger" id="btn-reset">Đặt Lại Từ Đầu</button>
+      </div>
+    </div>`;
+  }
+
+  main.innerHTML = html;
+
+  main.querySelectorAll("[data-ssub]").forEach(b => {
+    b.addEventListener("click", () => {
+      sfx.click();
+      ui.sysSub = b.dataset.ssub;
+      renderMain();
+    });
+  });
+
+  main.querySelectorAll("[data-upg]").forEach(b => {
+    b.addEventListener("click", () => {
+      const u = UPGRADES.find(x => x.id === b.dataset.upg);
+      if (!u || state.upgrades[u.id] || !canAfford(u.cost)) return;
+      spendCost(u.cost);
+      state.upgrades[u.id] = true;
+      sfx.craft();
+      toast(`Đã mở nghiên cứu: ${u.name}`);
+      saveGame();
+      renderMain();
+    });
+  });
+
+  const descBtn = document.getElementById("btn-descend");
+  if (descBtn) descBtn.addEventListener("click", () => {
+    const tierInfo = DEPTH_TIERS[Math.min(state.depthLevel, DEPTH_TIERS.length - 1)];
+    const cur = state.res.geothermal || 0;
+    if (cur < tierInfo.req) return;
+    const gain = Math.max(1, Math.floor(cur / tierInfo.req * 5));
+    const keepMods = state.mods;
+    const keepUpg = state.upgrades;
+    const keepSound = state.sound;
+    const keepTree = state.geoTree || { mine: 0, fusion: 0, auto: 0 };
+    const keepRelics = state.relics || [];
+    const keepEqRel = state.equippedRelics || [null, null, null];
+    const keepDisc = state.discoveredFusions || {};
+    const keepAuto = state.autoFusions || {};
+    const keepAch = state.achievements || {};
+    const randRel = RELIC_POOL[Math.floor(Math.random() * RELIC_POOL.length)];
+    if (!keepRelics.includes(randRel.id)) keepRelics.push(randRel.id);
+    const nextLvl = state.depthLevel + 1;
+    const nextPts = state.geoPoints + gain;
+    state = createDefaultState();
+    state.mods = keepMods;
+    state.nextModId = keepMods.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+    state.upgrades = keepUpg;
+    state.sound = keepSound;
+    state.depthLevel = nextLvl;
+    state.geoPoints = nextPts;
+    state.geoTree = keepTree;
+    state.relics = keepRelics;
+    state.equippedRelics = keepEqRel;
+    state.discoveredFusions = keepDisc;
+    state.autoFusions = keepAuto;
+    state.achievements = keepAch;
+    state.seenIntro = true;
+    sfx.descend();
+    toast(`Đã hạ tầng sâu! +${gain} Điểm Địa Tâm`);
+    saveGame();
+    renderMain();
+  });
+
+  main.querySelectorAll("[data-tree]").forEach(el => {
+    el.addEventListener("click", () => {
+      const id = el.dataset.tree;
+      const n = GEO_TREE.find(x => x.id === id);
+      if (!n) return;
+      if (!state.geoTree) state.geoTree = { mine: 0, fusion: 0, auto: 0 };
+      const lv = state.geoTree[id] || 0;
+      const cost = n.baseCost + lv;
+      if (state.geoPoints < cost) { sfx.err(); toast(`Cần ${cost} Điểm Địa Tâm`); return; }
+      state.geoPoints -= cost;
+      state.geoTree[id] = lv + 1;
+      sfx.craft();
+      toast(`Đã nâng ${n.name} lên cấp ${lv + 1}`);
+      saveGame();
+      renderMain();
+    });
+  });
+
+  const forgeRel = document.getElementById("btn-forge-relic");
+  if (forgeRel) forgeRel.addEventListener("click", () => {
+    if (state.geoPoints < 2) { sfx.err(); toast("Cần 2 Điểm Địa Tâm để rèn Bản Vẽ Cổ"); return; }
+    state.geoPoints -= 2;
+    if (!state.relics) state.relics = [];
+    const pick = RELIC_POOL[Math.floor(Math.random() * RELIC_POOL.length)];
+    if (!state.relics.includes(pick.id)) {
+      state.relics.push(pick.id);
+      toast(`Nhận Bản Vẽ Cổ: ${pick.name}`);
+    } else {
+      state.res.geothermal = (state.res.geothermal || 0) + 25;
+      toast(`Trùng bản vẽ! Hoàn +25 NL Địa Tâm`);
+    }
+    sfx.craft();
+    saveGame();
+    renderMain();
+  });
+
+  main.querySelectorAll("[data-rslot]").forEach(el => {
+    el.addEventListener("click", () => {
+      const slot = Number(el.dataset.rslot);
+      openRelicModal(slot);
+    });
+  });
+
+  const expBtn = document.getElementById("btn-export");
+  if (expBtn) expBtn.addEventListener("click", () => {
+    saveGame();
+    const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+    openModal(`
+      <div class="card-title">Xuất Mã Lưu</div>
+      <div class="hint-text">Sao chép chuỗi bên dưới để sao lưu tiến trình:</div>
+      <textarea id="exp-text" readonly>${code}</textarea>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btn-copy">Sao Chép</button>
+        <button class="btn" id="btn-close-modal">Đóng</button>
+      </div>
+    `);
+    document.getElementById("btn-copy").addEventListener("click", () => {
+      const ta = document.getElementById("exp-text");
+      ta.select();
+      try {
+        if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => document.execCommand("copy"));
+        else document.execCommand("copy");
+      } catch (e) {}
+      toast("Đã sao chép mã lưu");
+    });
+    document.getElementById("btn-close-modal").addEventListener("click", closeModal);
+  });
+
+  const impBtn = document.getElementById("btn-import");
+  if (impBtn) impBtn.addEventListener("click", () => {
+    openModal(`
+      <div class="card-title">Nhập Mã Lưu</div>
+      <div class="hint-text">Dán chuỗi lưu trữ đã xuất vào đây:</div>
+      <textarea id="imp-text" placeholder="Dán mã lưu..."></textarea>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btn-do-import">Khôi Phục</button>
+        <button class="btn" id="btn-close-modal">Đóng</button>
+      </div>
+    `);
+    document.getElementById("btn-do-import").addEventListener("click", () => {
+      try {
+        const raw = document.getElementById("imp-text").value.trim();
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (!parsed.res || !parsed.grids) throw new Error("bad");
+        state = Object.assign(createDefaultState(), parsed);
+        saveGame();
+        closeModal();
+        toast("Đã khôi phục dữ liệu thành công");
+        renderMain();
+      } catch (e) {
+        sfx.err();
+        toast("Mã lưu không hợp lệ");
+      }
+    });
+    document.getElementById("btn-close-modal").addEventListener("click", closeModal);
+  });
+
+  const rplBtn = document.getElementById("btn-replay-intro");
+  if (rplBtn) rplBtn.addEventListener("click", () => startIntro(0));
+  const rstBtn = document.getElementById("btn-reset");
+  if (rstBtn) rstBtn.addEventListener("click", () => {
+    openModal(`
+      <div class="card-title">Xác nhận đặt lại</div>
+      <div class="hint-text" style="margin:8px 0;">Thao tác này sẽ xóa toàn bộ máy móc, tài nguyên và mô-đun hiện tại.</div>
+      <div class="btn-row">
+        <button class="btn btn-danger" id="btn-confirm-reset">Xóa Toàn Bộ</button>
+        <button class="btn" id="btn-close-modal">Hủy</button>
+      </div>
+    `);
+    document.getElementById("btn-confirm-reset").addEventListener("click", () => {
+      state = createDefaultState();
+      saveGame();
+      closeModal();
+      toast("Đã đặt lại trạm mới");
+      renderMain();
+    });
+    document.getElementById("btn-close-modal").addEventListener("click", closeModal);
+  });
+}
+
+function openAIModal() {
+  sfx.click();
+  const ai = getAIAnalysis();
+  const body = `
+    <div class="card-head" style="margin-bottom:4px;">
+      <div class="card-title" style="color:#7dd3fc;">AI Lõi Số — Phân Tích Tiến Độ</div>
+      <span class="badge badge-t2">Trực tiếp</span>
+    </div>
+    <div class="ai-score-box">
+      <div>
+        <div style="font-size:10px;color:var(--muted);">Hoàn thành tổng thể</div>
+        <div style="font-size:11px;color:var(--text);margin-top:2px;">Máy: <strong>${ai.placedUnique}/${ai.totalM}</strong> | Kết hợp: <strong>${ai.fDone}/${FUSION_RECIPES.length}</strong> | TT: <strong>${ai.aDone}/${ACHIEVEMENTS.length}</strong></div>
+      </div>
+      <div class="ai-big-pct">${ai.pct}%</div>
+    </div>
+    <div class="card" style="padding:8px;margin-bottom:8px;">
+      <div style="font-size:9.5px;color:var(--amber);font-weight:700;text-transform:uppercase;margin-bottom:2px;">Mục tiêu tối ưu tiếp theo</div>
+      <div style="font-size:11px;color:var(--text);line-height:1.4;">${ai.nextGoal}</div>
+    </div>
+    <div style="font-size:10px;color:var(--muted);margin-bottom:8px;">
+      Trạng thái nút thắt: <strong style="color:${ai.stalled.length ? '#fda4af' : '#6ee7b7'}">${ai.stalled.length ? `${ai.stalled.length} máy đang thiếu đầu vào` : 'Toàn bộ dây chuyền đang thông suốt'}</strong>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-ai-act">${ai.actionLabel}</button>
+      <button class="btn" id="btn-close-modal">Đóng</button>
+    </div>
+  `;
+  openModal(body);
+  document.getElementById("btn-ai-act").addEventListener("click", () => {
+    closeModal();
+    ai.actionFn();
+  });
+  document.getElementById("btn-close-modal").addEventListener("click", closeModal);
+}
+
+function openGuideModal() {
+  sfx.click();
+  const body = `
+    <div class="card-title" style="margin-bottom:8px;">Hướng Dẫn Chơi Trạm Địa Cơ</div>
+    <div class="guide-step"><strong>1. Xây & Nâng cấp máy</strong><span>Vào tab <strong>Chế Tạo → Xây</strong> chọn máy đủ nguyên liệu đặt lên lưới 4x4. Chạm máy để mở <strong>Lên Lv (x1/x5/MAX)</strong>, <strong>Xung</strong> và <strong>Chuyển</strong> đổi chỗ miễn phí.</span></div>
+    <div class="guide-step"><strong>2. Ống nối cộng hưởng</strong><span>Đặt máy nhiệt cạnh Nồi Hơi để nối ống xanh; đặt cặp máy tương thích (như Lò Sắt + Lò Đồng) để kích hoạt <strong>ống vàng đôi</strong> tăng mạnh tốc độ.</span></div>
+    <div class="guide-step"><strong>3. Xưởng Kết Hợp (2 → 1)</strong><span>Vào <strong>Chế Tạo → Kết Hợp</strong> ghép 2 tài nguyên tìm 12 công thức hiếm. Mở xong có thể bật nút <strong>Tự động</strong> để chạy liên tục.</span></div>
+    <div class="guide-step"><strong>4. Đúc Hợp Kim & Mô-đun</strong><span>Kéo 4 thanh tỷ lệ kim loại tạo mô-đun có thuộc tính riêng, sau đó gắn vào máy bất kỳ hoặc tháo rã hoàn 80%.</span></div>
+    <div class="guide-step"><strong>5. Hạ Tầng Sâu & Thành Tựu</strong><span>Tích đủ <strong>NL Địa Tâm</strong> để khoan xuống tầng mới, nâng Cây Kỹ Năng 3 nhánh, gắn Bản Vẽ Cổ và nhận +5% sản lượng vĩnh viễn mỗi Thành Tựu.</span></div>
+    <button class="btn btn-primary" id="btn-close-modal" style="width:100%;margin-top:4px;">Đã hiểu</button>
+  `;
+  openModal(body);
+  document.getElementById("btn-close-modal").addEventListener("click", closeModal);
+}
+
+let introStep = 0;
+function startIntro(step = 0) {
+  introStep = step;
+  const ov = document.getElementById("intro-overlay");
+  if (!ov) return;
+  ov.classList.remove("hidden");
+  renderIntroStep();
+}
+function renderIntroStep() {
+  const pg = INTRO_PAGES[introStep];
+  document.getElementById("intro-speaker").textContent = pg.speaker;
+  document.getElementById("intro-text").textContent = pg.text;
+  document.getElementById("intro-dots").innerHTML = INTRO_PAGES.map((_, i) => `<span class="intro-dot ${i === introStep ? 'active' : ''}"></span>`).join("");
+  document.getElementById("btn-intro-next").textContent = introStep === INTRO_PAGES.length - 1 ? "Bắt đầu khai phá" : "Tiếp tục";
+}
+function finishIntro() {
+  state.seenIntro = true;
+  saveGame();
+  document.getElementById("intro-overlay").classList.add("hidden");
+  sfx.craft();
+  toast("Chào mừng trở lại Trạm Địa Cơ!", "ok");
+}
+
+function openBottleneckModal() {
+  const issues = [];
+  for (let z = 0; z < 4; z++) {
+    for (let i = 0; i < 16; i++) {
+      const c = state.grids[z][i];
+      if (!c || !ui.stalled[z][i]) continue;
+      const def = MACHINES[c.id];
+      const missing = Object.entries(def.inputs).filter(([ik, iv]) => (state.res[ik] || 0) < iv).map(([ik]) => ik);
+      issues.push({ zone: z, idx: i, def, missing });
+    }
+  }
+  let body = `<div class="card-title" style="margin-bottom:6px;">Chẩn Đoán Nút Thắt Cổ Chai</div>`;
+  if (!issues.length) {
+    body += `<div class="hint-text" style="margin-bottom:10px;">Toàn bộ máy móc trên 4 tầng đang chạy ổn định, không có máy nào bị kẹt nguyên liệu.</div>`;
+  } else {
+    body += `<div class="machine-list" style="margin-bottom:10px;">`;
+    issues.forEach(it => {
+      const missNames = it.missing.map(k => RESOURCES[k].short).join(", ") || "Đang chờ tích lũy";
+      const producer = it.missing.length ? Object.values(MACHINES).find(m => m.outputs[it.missing[0]]) : null;
+      body += `<div class="card" style="padding:8px;">
+        <div class="card-head" style="margin-bottom:2px;">
+          <strong style="font-size:11px;">${it.def.name}</strong>
+          <span class="badge badge-t1">${ZONE_NAMES[it.zone]}</span>
+        </div>
+        <div class="io-line" style="color:#fda4af;">Thiếu: <strong>${missNames}</strong></div>
+        ${producer ? `<button class="btn btn-primary" style="margin-top:4px;padding:5px 8px;font-size:10px;" data-fix-m="${producer.id}">Xây ${producer.short} bù</button>` : ""}
+      </div>`;
+    });
+    body += `</div>`;
+  }
+  body += `<button class="btn" id="btn-close-modal" style="width:100%;">Đóng</button>`;
+  openModal(body);
+  document.querySelectorAll("[data-fix-m]").forEach(b => {
+    b.addEventListener("click", () => {
+      const m = MACHINES[b.dataset.fixM];
+      closeModal();
+      ui.zone = m.zone;
+      ui.placingMachineId = m.id;
+      ui.tab = "workshop";
+      updateNavActive();
+      renderMain();
+    });
+  });
+  document.getElementById("btn-close-modal").addEventListener("click", closeModal);
+}
+
+function openRelicModal(slot) {
+  const owned = state.relics || [];
+  let body = `<div class="card-title" style="margin-bottom:6px;">Chọn Bản Vẽ Cổ — Khe #${slot + 1}</div>`;
+  if (!owned.length) {
+    body += `<div class="hint-text" style="margin-bottom:10px;">Bạn chưa có Bản Vẽ Cổ nào. Hãy hạ tầng sâu hoặc bấm <strong>Rèn (2 đ)</strong> bằng Điểm Địa Tâm.</div>`;
+  } else {
+    body += `<div class="machine-list" style="margin-bottom:10px;">`;
+    owned.forEach(rid => {
+      const rel = RELIC_POOL.find(r => r.id === rid);
+      if (!rel) return;
+      const here = (state.equippedRelics || [])[slot] === rid;
+      const elsewhere = !here && (state.equippedRelics || []).includes(rid);
+      body += `<div class="card" style="padding:8px;">
+        <div class="card-head" style="margin-bottom:2px;">
+          <strong style="font-size:11px;color:#c4b5fd;">${rel.name}</strong>
+          <span class="badge badge-t3">${rel.desc}</span>
+        </div>
+        <button class="btn ${here ? 'btn-danger' : 'btn-primary'}" style="margin-top:5px;width:100%;" data-pick-rel="${rid}" ${elsewhere ? 'disabled' : ''}>
+          ${here ? 'Tháo ra' : elsewhere ? 'Đang gắn khe khác' : 'Gắn vào khe này'}
+        </button>
+      </div>`;
+    });
+    body += `</div>`;
+  }
+  body += `<button class="btn" id="btn-close-modal" style="width:100%;">Đóng</button>`;
+  openModal(body);
+  document.querySelectorAll("[data-pick-rel]").forEach(b => {
+    b.addEventListener("click", () => {
+      if (!state.equippedRelics) state.equippedRelics = [null, null, null];
+      const rid = b.dataset.pickRel;
+      state.equippedRelics[slot] = state.equippedRelics[slot] === rid ? null : rid;
+      sfx.place();
+      saveGame();
+      closeModal();
+      renderMain();
+    });
+  });
+  document.getElementById("btn-close-modal").addEventListener("click", closeModal);
+}
+
+function openEquipModal(zone, idx) {
+  const cell = state.grids[zone][idx];
+  if (!cell) return;
+  let body = `<div class="card-title" style="margin-bottom:6px;">Gắn Mô-đun cho ${MACHINES[cell.id].name}</div>`;
+  if (!state.mods.length) {
+    body += `<div class="hint-text" style="margin-bottom:10px;">Kho linh kiện đang trống. Vào mục <strong>Chế Tạo → Đúc Hợp Kim</strong> để tạo mô-đun mới.</div>`;
+  } else {
+    body += `<div class="machine-list" style="margin-bottom:10px;">`;
+    state.mods.forEach(mod => {
+      const isHere = cell.modId === mod.id;
+      const usedElsewhere = !isHere && state.grids.flat().some(c => c && c.modId === mod.id);
+      body += `<div class="card" style="padding:8px;">
+        <div class="card-head" style="margin-bottom:4px;">
+          <span style="font-size:11px;font-weight:700;">${mod.name}</span>
+          <span class="badge badge-t2">${mod.trait1}</span>
+        </div>
+        <div class="hint-text">+${Math.round(mod.speedBonus * 100)}% tốc | +${Math.round(mod.resonanceBonus * 100)}%/ống | +${Math.round(mod.storageBonus * 100)}% xung</div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn ${isHere ? 'btn-danger' : 'btn-primary'}" data-pick-mod="${mod.id}" ${usedElsewhere ? 'disabled' : ''}>
+            ${isHere ? 'Tháo ra' : usedElsewhere ? 'Đang dùng' : 'Gắn vào'}
+          </button>
+        </div>
+      </div>`;
+    });
+    body += `</div>`;
+  }
+  body += `<button class="btn" id="btn-close-modal" style="width:100%;">Đóng</button>`;
+  openModal(body);
+
+  document.querySelectorAll("[data-pick-mod]").forEach(b => {
+    b.addEventListener("click", () => {
+      const id = Number(b.dataset.pickMod);
+      cell.modId = cell.modId === id ? null : id;
+      sfx.place();
+      saveGame();
+      closeModal();
+      renderMain();
+    });
+  });
+  document.getElementById("btn-close-modal").addEventListener("click", closeModal);
+}
+
+function openModal(html) {
+  document.getElementById("modal-content").innerHTML = html;
+  document.getElementById("modal").classList.add("open");
+}
+function closeModal() {
+  document.getElementById("modal").classList.remove("open");
+}
+
+function renderMain() {
+  if (ui.tab === "workshop") renderWorkshop();
+  else if (ui.tab === "craft") renderCraft();
+  else if (ui.tab === "chain") renderChain();
+  else renderSystem();
+  updateStrip();
+}
+
+function updateNavActive() {
+  document.querySelectorAll(".nav-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === ui.tab);
+  });
+}
+
+/* ===================== SAVE / LOAD / OFFLINE ===================== */
+function saveGame() {
+  state.lastSave = Date.now();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.res && parsed.grids) {
+      const base = createDefaultState();
+      state = Object.assign(base, parsed);
+      state.res = Object.assign(base.res, parsed.res);
+      if (!Array.isArray(state.grids)) state.grids = base.grids;
+      while (state.grids.length < 4) state.grids.push(Array(16).fill(null));
+      if (!state.claimedQuests) state.claimedQuests = {};
+      if (!state.achievements) state.achievements = {};
+      if (typeof state.seenIntro !== 'boolean') state.seenIntro = true;
+      if (!state.discoveredFusions) state.discoveredFusions = {};
+      if (!state.autoFusions) state.autoFusions = {};
+      if (!state.geoTree) state.geoTree = { mine: 0, fusion: 0, auto: 0 };
+      if (!Array.isArray(state.relics)) state.relics = [];
+      if (!Array.isArray(state.equippedRelics)) state.equippedRelics = [null, null, null];
+      // Offline gain
+      const maxSec = (state.upgrades.quantum1 ? 12 : state.upgrades.offline1 ? 8 : 2) * 3600;
+      const elapsed = Math.min(maxSec, Math.max(0, (Date.now() - (parsed.lastSave || Date.now())) / 1000));
+      if (elapsed > 15) {
+        const steps = Math.min(60, Math.ceil(elapsed / 30));
+        const dt = elapsed / steps;
+        for (let i = 0; i < steps; i++) simulate(dt);
+        toast(`Chạy nền ${Math.floor(elapsed / 60)} phút đã cộng tài nguyên`);
+      }
+    }
+  } catch (e) {}
+}
+
+/* ===================== INIT ===================== */
+function updateSoundIcon() {
+  const icon = document.getElementById("sound-icon");
+  if (!icon) return;
+  icon.innerHTML = state.sound
+    ? `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>`
+    : `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>`;
+}
+
+let lastSaveClock = 0;
+function loop(now) {
+  const dt = Math.min(0.25, Math.max(0.016, (now - ui.lastTick) / 1000));
+  ui.lastTick = now;
+
+  simulate(dt);
+
+  ui.renderAccum += dt;
+  if (ui.renderAccum >= 0.25) {
+    ui.renderAccum = 0;
+    updateStrip();
+    if (ui.tab === "workshop") {
+      for (let i = 0; i < 16; i++) {
+        const bar = document.getElementById(`pbar-${i}`);
+        const c = state.grids[ui.zone][i];
+        if (bar && c) {
+          const isStall = ui.stalled[ui.zone][i];
+          bar.style.width = `${Math.round(c.progress * 100)}%`;
+          bar.style.background = isStall ? "#ef4444" : "#10b981";
+        }
+      }
+    }
+  }
+
+  lastSaveClock += dt;
+  if (lastSaveClock >= 5) {
+    lastSaveClock = 0;
+    saveGame();
+  }
+
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener("load", () => {
+  loadGame();
+  updateSoundIcon();
+
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      sfx.click();
+      ui.tab = btn.dataset.tab;
+      updateNavActive();
+      renderMain();
+    });
+  });
+
+  document.getElementById("btn-ai").addEventListener("click", openAIModal);
+  document.getElementById("btn-guide").addEventListener("click", openGuideModal);
+  document.getElementById("btn-intro-skip").addEventListener("click", finishIntro);
+  document.getElementById("btn-intro-next").addEventListener("click", () => {
+    sfx.click();
+    if (introStep < INTRO_PAGES.length - 1) { introStep++; renderIntroStep(); }
+    else finishIntro();
+  });
+
+  if (!state.seenIntro) startIntro(0);
+
+  document.getElementById("btn-sound").addEventListener("click", () => {
+    state.sound = !state.sound;
+    updateSoundIcon();
+    saveGame();
+    if (state.sound) sfx.click();
+  });
+
+  document.getElementById("modal").addEventListener("click", e => {
+    if (e.target.id === "modal") closeModal();
+  });
+
+  window.addEventListener("resize", () => {
+    if (ui.tab === "workshop") drawPipesSVG();
+  });
+
+  renderMain();
+  ui.lastTick = performance.now();
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>
