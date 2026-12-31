@@ -884,6 +884,98 @@
     12: { setup: '3x Khoan Laser · 2x Lò Hạt Nhân · 5x Từ Trường · 2x Ending', tip: 'Chỉ dựng Tháp Khí Quyển / Tàu Ark khi lưới điện dư +120W.', drill: 'laser_drill', pad: 'core_harvester' }
   };
 
+  // Exact per-map dynamic build sequence (counts match OPT_LAYOUTS)
+  const OPT_PLAN = {
+    1:  { drills: [{id:'drill_mk1', n:3}],   pads: [{id:'solar_smelter', n:4}, {id:'wind_dynamo', n:2}, {id:'stone_crusher', n:3}] },
+    2:  { drills: [{id:'drill_mk1', n:3}],   pads: [{id:'glass_kiln', n:4}, {id:'solar_panel', n:3}, {id:'wire_mill', n:2}] },
+    3:  { drills: [{id:'steam_drill', n:3}], pads: [{id:'electrolyzer', n:5}, {id:'solar_panel', n:2}, {id:'cryo_cooler', n:2}] },
+    4:  { drills: [{id:'steam_drill', n:3}], pads: [{id:'blast_furnace', n:4}, {id:'coal_gen', n:2}, {id:'gear_press', n:3}] },
+    5:  { drills: [{id:'steam_drill', n:3}], pads: [{id:'acid_reactor', n:4}, {id:'methane_gen', n:2}, {id:'scrubber', n:3}] },
+    6:  { drills: [{id:'steam_drill', n:3}], pads: [{id:'oil_refinery', n:4}, {id:'methane_gen', n:2}, {id:'polymer_plant', n:3}] },
+    7:  { drills: [{id:'ti_drill', n:3}],    pads: [{id:'litho_fab', n:5}, {id:'methane_gen', n:2}, {id:'servo_line', n:2}] },
+    8:  { drills: [{id:'ti_drill', n:3}],    pads: [{id:'solid_battery', n:3}, {id:'mag_separator', n:4}, {id:'drone_bay', n:2}] },
+    9:  { drills: [{id:'ti_drill', n:3}],    pads: [{id:'geo_plant', n:3}, {id:'plasma_drill', n:4}, {id:'plasma_core_fab', n:2}] },
+    10: { drills: [{id:'ti_drill', n:3}],    pads: [{id:'optics_lab', n:4}, {id:'geo_plant', n:2}, {id:'quantum_fab', n:3}] },
+    11: { drills: [{id:'laser_drill', n:3}], pads: [{id:'reactor', n:2}, {id:'centrifuge', n:4}, {id:'shield_forge', n:3}] },
+    12: { drills: [{id:'laser_drill', n:3}], pads: [{id:'core_harvester', n:5}, {id:'reactor', n:2}, {id:'terra_spire', n:1}, {id:'ark_engine', n:1}] }
+  };
+
+  function countOnMap(mapId, machId) {
+    const g = state.grids[mapId] || {};
+    let c = 0;
+    for (const mid of Object.values(g)) if (mid === machId) c++;
+    return c;
+  }
+
+  function getSmartSlotRec(mapId, isDep, eligible) {
+    const plan = OPT_PLAN[mapId] || OPT_PLAN[1];
+    const ids = new Set(eligible.map(m => m.id));
+    if (isDep) {
+      const targetDrill = plan.drills.find(d => ids.has(d.id))?.id || OPT_LAYOUTS[mapId].drill;
+      const drillObj = eligible.find(m => m.id === targetDrill) || eligible[eligible.length - 1];
+      if (!drillObj) return { id: null, badge: '', note: '' };
+      const cur = countOnMap(mapId, drillObj.id);
+      const tgt = plan.drills[0]?.n || 3;
+      return {
+        id: drillObj.id,
+        badge: `KHUYÊN DÙNG · ${cur}/${tgt}`,
+        note: `Nên gắn ${drillObj.name} lên mỏ khoáng sản (${cur}/${tgt} máy khoan gợi ý ở Máp ${mapId}).`
+      };
+    }
+
+    // Priority 1: Emergency global power deficit
+    const p = calcPower();
+    if (p.net < 0) {
+      const gens = eligible.filter(m => m.power > 0).sort((a, b) => b.power - a.power);
+      const pick = gens.find(m => !GEN_FUEL[m.id]) || gens[0];
+      if (pick) {
+        return {
+          id: pick.id,
+          badge: 'CẦN ĐIỆN GẤP',
+          note: `Lưới điện đang thiếu (${p.net}W). Ưu tiên đặt ${pick.name} (+${pick.power}W) để máy hoạt động lại!`
+        };
+      }
+    }
+
+    const padPlan = plan.pads.filter(x => ids.has(x.id));
+    // Pass 1: Build at least 1 of every machine type in the optimal setup before repeating
+    const missingZero = padPlan.find(x => countOnMap(mapId, x.id) === 0);
+    if (missingZero) {
+      const mObj = eligible.find(m => m.id === missingZero.id);
+      const doneCount = padPlan.filter(x => countOnMap(mapId, x.id) > 0).length;
+      return {
+        id: missingZero.id,
+        badge: `KHUYÊN DÙNG · 0/${missingZero.n}`,
+        note: doneCount > 0
+          ? `Đã có ${doneCount}/${padPlan.length} loại máy chính — tiếp theo nên đặt ${mObj.name} (0/${missingZero.n}).`
+          : `Bắt đầu đội hình tối ưu: đặt ${mObj.name} trước (0/${missingZero.n}).`
+      };
+    }
+
+    // Pass 2: Fill remaining quota (prioritize biggest shortage ratio cur/n)
+    const underQuota = padPlan
+      .map(x => ({ ...x, cur: countOnMap(mapId, x.id) }))
+      .filter(x => x.cur < x.n)
+      .sort((a, b) => (a.cur / a.n) - (b.cur / b.n));
+    if (underQuota.length) {
+      const next = underQuota[0];
+      const mObj = eligible.find(m => m.id === next.id);
+      return {
+        id: next.id,
+        badge: `KHUYÊN DÙNG · ${next.cur}/${next.n}`,
+        note: `Đã đủ các loại máy cơ bản — gợi ý bổ sung ${mObj.name} (${next.cur}/${next.n} theo đội hình tối ưu).`
+      };
+    }
+
+    // Pass 3: All optimal counts fulfilled on this map
+    return {
+      id: null,
+      badge: '',
+      note: `Máp ${mapId} đã đủ đội hình tối ưu gợi ý! Bạn có thể đặt thêm máy tự do hoặc nâng cấp ô hiện có.`
+    };
+  }
+
+
   function getSmartHint(mapId) {
     const mp = MAPS[mapId - 1];
     const p = calcPower();
@@ -1299,15 +1391,17 @@
       });
     } else {
       title.textContent = isDep ? `Mỏ ${RES[mp.deposits[slotIdx]].name} · Gắn khoan` : `Ô trống #${slotIdx+1} · Lắp máy`;
-      const optRecId = OPT_LAYOUTS[mp.id][isDep ? 'drill' : 'pad'];
-      const eligible = MACHINES.filter(m => isMapUnlocked(m.map) && (isDep ? m.kind === 'drill' : m.kind !== 'drill'))
-        .sort((a, b) => (a.id === optRecId ? -1 : (b.id === optRecId ? 1 : 0)));
+      const eligibleRaw = MACHINES.filter(m => isMapUnlocked(m.map) && (isDep ? m.kind === 'drill' : m.kind !== 'drill'));
+      const smartRec = getSmartSlotRec(mp.id, isDep, eligibleRaw);
+      const optRecId = smartRec.id;
+      const eligible = eligibleRaw.slice().sort((a, b) => (a.id === optRecId ? -1 : (b.id === optRecId ? 1 : 0)));
       const depBtn = isDep ? `<button class="btn btn-main" id="btnQDep">Đào nhanh ${RES[mp.deposits[slotIdx]].name} (+${mp.yield})</button>` : '';
-      list.innerHTML = depBtn + eligible.map(m => {
+      const recBanner = smartRec.note ? `<div class="card" style="padding:7px 10px;border-color:${smartRec.id?'rgba(34,197,94,0.45)':'rgba(251,146,60,0.45)'};background:${smartRec.id?'rgba(34,197,94,0.08)':'rgba(251,146,60,0.08)'};font-size:11.5px;line-height:1.35;color:#f6ede8;">${smartRec.note}</div>` : '';
+      list.innerHTML = recBanner + depBtn + eligible.map(m => {
         const aff = canAfford(m.cost);
         const cs = Object.entries(m.cost).map(([k,v])=>`<span class="cost-tag ${(state.res[k]||0)>=v?'ok':''}">${ico(k,11)} ${v}</span>`).join('');
         return `<div class="card"><div class="card-row">
-          <div class="card-left"><div class="ico-frame">${ico(m.id,22)}</div><div><div class="c-title">${m.name} ${m.id===optRecId?'<span class="tag ok" style="margin-left:3px;">KHUYÊN DÙNG</span>':''}</div><div class="c-sub">M${m.map} · ${m.desc}</div></div></div>
+          <div class="card-left"><div class="ico-frame">${ico(m.id,22)}</div><div><div class="c-title">${m.name} ${m.id===optRecId?`<span class="tag ${smartRec.badge.includes('ĐIỆN')?'pow':'ok'}" style="margin-left:3px;">${smartRec.badge}</span>`:''}</div><div class="c-sub">M${m.map} · ${m.desc}</div></div></div>
           <span class="tag ${m.power>0?'pow':''}">${m.power>0?'+'+m.power+'W':m.power+'W'}</span>
         </div><div class="card-row"><div class="costs">${cs}</div><button class="btn btn-main" data-place="${m.id}" ${aff?'':'disabled'}>Đặt</button></div></div>`;
       }).join('');
