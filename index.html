@@ -498,6 +498,30 @@
     position: static;
   }
 
+
+  /* Story Intro Briefing Overlay */
+  .intro-backdrop {
+    position: absolute; inset: 0; z-index: 95;
+    background: radial-gradient(circle at 50% 25%, rgba(16, 38, 64, 0.98), rgba(4, 8, 15, 0.99));
+    display: none; flex-direction: column; justify-content: center; align-items: center;
+    padding: 18px;
+  }
+  .intro-backdrop.open { display: flex; animation: viewFadeSlide 0.25s ease; }
+  .intro-card {
+    width: 100%; background: rgba(12, 20, 34, 0.95);
+    border: 1px solid rgba(34, 211, 238, 0.45); border-radius: 16px;
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  }
+  .intro-head { display: flex; gap: 11px; align-items: center; }
+  .intro-portrait {
+    width: 58px; height: 58px; border-radius: 12px; overflow: hidden;
+    border: 1.5px solid rgba(34,211,238,0.5); flex-shrink: 0; background: #07101c;
+  }
+  .intro-dots { display: flex; gap: 5px; justify-content: center; }
+  .intro-dot { width: 16px; height: 3px; border-radius: 99px; background: rgba(148,163,184,0.28); }
+  .intro-dot.on { background: var(--cyan); }
+
 </style>
 </head>
 <body>
@@ -684,7 +708,10 @@
           </div>
           <div class="row-flex" style="justify-content:space-between;">
             <span style="font-size:11px;color:var(--muted);">Tái Khởi Nguyên (Cấp <span id="prestigeLvLbl">0</span>)</span>
-            <button class="btn purple" id="openPrestigeBtn">Xem điều kiện</button>
+            <button class="btn purple" id="openPrestigeBtn">Xem điều kiện</button></div>
+          <div class="row-flex" style="justify-content:space-between;">
+            <span style="font-size:11px;color:var(--muted);">Xem lại đoạn mở đầu cốt truyện</span>
+            <button class="btn primary" id="replayIntroBtn">Mở cốt truyện</button>
           </div>
         </div>
       </div>
@@ -694,6 +721,7 @@
   <nav class="bottom-nav" id="bottomNav"></nav>
   <div class="modal-backdrop" id="modalBackdrop"><div class="modal-box" id="modalBox"></div></div>
   <div class="toast" id="toast"></div>
+  <div class="intro-backdrop" id="introBackdrop"><div class="intro-card" id="introCard"></div></div>
 </div>
 
 <script>
@@ -749,7 +777,9 @@
       aura: { bg1: '#0d2e45', bg2: '#071422', acc: '#22d3ee', hair: '#22d3ee', skin: '#e4eef8' },
       minh: { bg1: '#352212', bg2: '#120d0a', acc: '#f59e0b', hair: '#f59e0b', skin: '#e5c5a8' },
       lam:  { bg1: '#23163d', bg2: '#0e091b', acc: '#a78bfa', hair: '#7c3aed', skin: '#ead4e2' },
-      khai: { bg1: '#2b121c', bg2: '#11080d', acc: '#f43f5e', hair: '#fb7185', skin: '#e2c9be' }
+      khai: { bg1: '#2b121c', bg2: '#11080d', acc: '#f43f5e', hair: '#fb7185', skin: '#e2c9be' },
+      an:   { bg1: '#122923', bg2: '#081411', acc: '#34d399', hair: '#10b981', skin: '#e4c9b2' },
+      vy:   { bg1: '#301a10', bg2: '#140b07', acc: '#fb923c', hair: '#f97316', skin: '#ead4c8' }
     };
     const p = palettes[id] || palettes.aura;
     return `<svg viewBox="0 0 64 64" width="100%" height="100%">
@@ -940,7 +970,17 @@
     { id:'khai', name:'Giám đốc Khải', role:'Tổng Quản Hành Trình', color:'#f43f5e', lines:[
       'Tập đoàn Giao Thức không chấp nhận ngừng trệ. Duy trì dự phòng điện luôn dương.',
       'Hoàn thành Chính Truyện để mở toàn bộ 5 chương Biên Niên Sử Thái Sơ.',
-      'Dùng Bản Vẽ lưu cụm năng lượng chuẩn để rút ngắn thời gian dựng trạm mới.'
+      'Dùng AURA AI để quét toàn bản đồ và tối ưu từng ô trước khi mở khóa vùng mới.'
+    ]},
+    { id:'an', name:'Thợ Sửa An', role:'Kỹ Thuật Viên Bão Bụi', color:'#34d399', lines:[
+      'Hầm trú ẩn Hẻm Núi vẫn còn hoạt động. Khi độ bền máy tụt dưới 40%, hãy sửa ngay kẻo đứt dây chuyền.',
+      'Đặt thêm Drone Bảo Trì hoặc Lọc Axit để giảm tốc độ hao mòn tại các map cực đoan.',
+      'Nắng mất bất ngờ ở vùng Phế Tích — đừng chỉ dựa vào Pin Mặt Trời, hãy kết hợp Tuabin Gió.'
+    ]},
+    { id:'vy', name:'Nhà Luyện Kim Vy', role:'Chuyên Gia Hợp Kim & Lò Nhiệt', color:'#fb923c', lines:[
+      'Chế tạo Hợp Kim Titan và Tụ Plasma đòi hỏi nguồn nước ổn định cho Lò Hợp Kim.',
+      'Tháp Làm Mát luôn rẻ hơn việc phải khởi động lại một Lò Hạt Nhân bị khóa SCRAM.',
+      'Công thức ở Giao Thức Thái Sơ đã khó hơn trước — hãy ưu tiên tự động hóa Lò Nung Thép sớm.'
     ]}
   ];
 
@@ -2870,6 +2910,124 @@
       showToast(`AI đang chỉ vào ô (${x},${y})`);
     });
   };
+
+
+  /* ================= STORY INTRO & 6-NPC DIALOGUE SYSTEM ================= */
+  const INTRO_SLIDES = [
+    { npc:'aura', title:'Năm 2089 · Hành Tinh Thái Sơ-09', text:'Tín hiệu tần số thấp phát ra từ đại công xưởng tự động hóa bỏ hoang sau Biến Cố Lạnh. Lõi PAC-01 đã sẵn sàng đánh thức hệ thống khai khoáng 20 vùng sinh thái.' },
+    { npc:'minh', title:'Kỷ Luật Công Xưởng', text:'Mỗi mỏ khoáng sản chỉ nhận đúng loại máy khai thác. Kéo dây qua Trạm Sóng và Cột Điện để cấp nguồn, dẫn nước làm mát cho máy sâu và theo dõi thanh độ bền.' },
+    { npc:'lam', title:'150 Khoáng Sản & 50 Máy Móc', text:'Từ quặng sắt thô đến Tinh Thể Lượng Tử tại Đỉnh Thái Sơ. Thu thập đủ khoáng sản, xây đủ máy và nộp vật tư để mở khóa từng bản đồ mới.' },
+    { npc:'an', title:'Sinh Tồn Hardcore', text:'Mưa axit, bão bụi, quá nhiệt và mất nắng sẽ bào mòn máy móc. Nếu Lò Hạt Nhân thiếu nước làm mát 30 giây, khóa khẩn cấp SCRAM sẽ kích hoạt.' },
+    { npc:'vy', title:'Luyện Kim & Chế Tạo', text:'Công thức tinh luyện và chế tạo máy ở Thái Sơ-09 rất khắt khe. Hãy tự động hóa Lò Nung Thép, Dây Đồng và Nhà Máy Chip ngay từ Map 01.' },
+    { npc:'khai', title:'Mục Tiêu Cuối Cùng', text:'Liên thông cả 20 bản đồ và rèn nên Khối Thái Sơ để ổn định lõi hành tinh — sau đó kích hoạt Tái Khởi Nguyên bước vào Siêu Hardcore. Chúc Tổng Công Trình Sư thành công!' }
+  ];
+
+  const CHAPTER_DIALOGUES = {
+    ch1: [
+      { npc:'aura', msg:'Lõi PAC-01 trực tuyến. Phát hiện mạch Sắt, Đồng và Nước Sạch quanh tâm (11,11).' },
+      { npc:'minh', msg:'Dựng ngay giàn khoan và nối băng tải về Lõi PAC. Đừng đặt Cột Điện đè lên mỏ quặng!' }
+    ],
+    ch2: [
+      { npc:'lam', msg:'Mẫu quặng Titan từ Hẻm Núi chứa chữ ký kim loại của nền công nghiệp cổ đại.' },
+      { npc:'an', msg:'Hầm trú ẩn của tôi vẫn còn nhật ký sửa chữa cũ — bão bụi ở đây mài mòn máy rất nhanh.' }
+    ],
+    ch3: [
+      { npc:'vy', msg:'Lò Hợp Kim và Lò Hạt Nhân đã sẵn sàng, nhưng hãy bảo đảm lượng nước làm mát luôn dương!' },
+      { npc:'aura', msg:'Cảnh báo: phát hiện cơ chế khóa an toàn SCRAM 30 giây trên các lò phản ứng thế hệ cũ.' }
+    ],
+    ch4: [
+      { npc:'khai', msg:'Tôi đã giải mật hồ sơ Biến Cố Lạnh. Nhiệt độ lõi hành tinh đang sụt giảm nghiêm trọng.' },
+      { npc:'lam', msg:'Chỉ còn những tầng tinh thể bức xạ và khí lượng tử ở các bản đồ cuối mới đủ cứu lấy Thái Sơ-09.' }
+    ],
+    ch5: [
+      { npc:'aura', msg:'Cả 20 bản đồ đã vào quỹ đạo đồng bộ. Lò Thái Sơ đã mở toàn bộ công suất.' },
+      { npc:'khai', msg:'Hãy rèn Khối Thái Sơ. Khi cánh cổng Tái Khởi Nguyên mở ra, kỷ nguyên mới sẽ bắt đầu.' }
+    ]
+  };
+
+  function openStoryIntro() {
+    let idx = 0;
+    const backdrop = document.getElementById('introBackdrop');
+    const card = document.getElementById('introCard');
+    function renderSlide() {
+      const s = INTRO_SLIDES[idx];
+      const n = NPCS.find(x => x.id === s.npc) || NPCS[0];
+      card.innerHTML = `
+        <div class="intro-head">
+          <div class="intro-portrait">${npcPortraitSvg(n.id)}</div>
+          <div>
+            <div style="font-size:10px;font-weight:700;color:${n.color};letter-spacing:0.3px;">${n.name} · ${n.role}</div>
+            <div style="font-size:14px;font-weight:700;color:var(--text);margin-top:2px;">${s.title}</div>
+          </div>
+        </div>
+        <div style="font-size:12px;line-height:1.58;color:#cbd5e1;min-height:74px;">${s.text}</div>
+        <div class="intro-dots">${INTRO_SLIDES.map((_,i)=>`<span class="intro-dot ${i===idx?'on':''}"></span>`).join('')}</div>
+        <div class="row-flex">
+          <button class="btn" id="introSkipBtn">Bỏ qua</button>
+          <button class="btn primary" id="introNextBtn" style="flex:1;">${idx < INTRO_SLIDES.length - 1 ? 'Tiếp theo' : 'Bắt đầu khai thác'}</button>
+        </div>`;
+      card.querySelector('#introSkipBtn').addEventListener('click', closeIntro);
+      card.querySelector('#introNextBtn').addEventListener('click', () => {
+        playSfx('tap');
+        if (idx < INTRO_SLIDES.length - 1) { idx++; renderSlide(); }
+        else closeIntro();
+      });
+    }
+    function closeIntro() {
+      backdrop.classList.remove('open');
+      try { localStorage.setItem('loi_khai_khoang_intro_seen', '1'); } catch {}
+    }
+    backdrop.classList.add('open');
+    renderSlide();
+  }
+
+  function openChapterDialogue(chId, chTitle) {
+    const lines = CHAPTER_DIALOGUES[chId] || [];
+    const box = document.getElementById('modalBox');
+    box.innerHTML = `<div class="card-title"><span>${chTitle}</span><button class="icon-btn" id="closeChBtn">${SVG.close}</button></div>
+      ${lines.map(l => {
+        const n = NPCS.find(x => x.id === l.npc) || NPCS[0];
+        return `<div class="npc-card"><div class="npc-portrait">${npcPortraitSvg(n.id)}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:11px;font-weight:700;color:${n.color};">${n.name}</div>
+            <div style="font-size:11px;line-height:1.4;color:var(--text);margin-top:2px;">${l.msg}</div>
+          </div></div>`;
+      }).join('')}
+      <button class="btn primary" id="okChBtn">Đóng hồ sơ</button>`;
+    document.getElementById('modalBackdrop').classList.add('open');
+    document.getElementById('closeChBtn').addEventListener('click', closeModal);
+    document.getElementById('okChBtn').addEventListener('click', closeModal);
+  }
+
+  // Enhance Cốt truyện tab with clickable chapter dialogues + Replay Intro button
+  const _prevRenderQuestV10 = renderQuestView;
+  renderQuestView = function() {
+    if (activeQuestTab !== 'lore') { _prevRenderQuestV10(); return; }
+    const box = document.getElementById('questContent');
+    const disc = Object.keys(state.discovered).length;
+    box.innerHTML = `<div class="row-flex" style="justify-content:flex-end;"><button class="btn primary" id="loreReplayBtn" style="font-size:10px;padding:4px 9px;">Xem lại mở đầu cốt truyện</button></div>` +
+      STORY_CHAPTERS.map(c => {
+        const unlocked = disc >= c.reqDisc;
+        return `<div class="story-card ${unlocked?'':'locked'}">
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;color:var(--cyan);"><span>${c.title}</span><span class="tag ${unlocked?'t2':'t1'}">${unlocked?'Đã mở':`Cần ${c.reqDisc}/150`}</span></div>
+          <div style="font-size:10.5px;line-height:1.45;color:var(--text);">${unlocked ? c.text : 'Thu thập thêm khoáng sản để giải mã chương hồ sơ này.'}</div>
+          ${unlocked ? `<button class="btn amber" data-chdlg="${c.id}" style="align-self:flex-start;padding:3px 9px;font-size:10px;">Đọc hội thoại NPC</button>` : ''}
+        </div>`;
+      }).join('');
+    box.querySelector('#loreReplayBtn')?.addEventListener('click', openStoryIntro);
+    box.querySelectorAll('[data-chdlg]').forEach(b => b.addEventListener('click', () => {
+      const ch = STORY_CHAPTERS.find(x => x.id === b.dataset.chdlg);
+      if (ch) openChapterDialogue(ch.id, ch.title);
+    }));
+  };
+
+  document.getElementById('replayIntroBtn')?.addEventListener('click', () => { initAudio(); openStoryIntro(); });
+
+  window.addEventListener('load', () => {
+    let seen = false;
+    try { seen = !!localStorage.getItem('loi_khai_khoang_intro_seen'); } catch {}
+    if (!seen) setTimeout(openStoryIntro, 350);
+  });
 
 })();
 </script>
